@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SKP Harian - SKP Harian</title>
+  <meta name="theme-color" content="#1556CC">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SKP Harian">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="config.js"></script>
+  <script src="assets/app.js"></script>
+  <style>
+    .datebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .datebar input[type=date]{width:180px;font-weight:700}
+    .datebar .btn.ic{padding:0;width:44px}
+    .jam{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+    .jam input{min-width:0}
+    .jam span{color:var(--ink-3);font-size:14px}
+    .formfoot{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+
+    /* --- daftar kegiatan: garis waktu --- */
+    .keg{list-style:none;margin:0;padding:0}
+    .keg li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:0 16px;padding:14px 0;border-bottom:1px solid var(--line-2)}
+    .keg li:last-child{border-bottom:none;padding-bottom:0}
+    .keg li:first-child{padding-top:0}
+    .keg .kt{font-weight:800;font-size:14px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--pine);line-height:1.35}
+    .keg .kt small{display:block;font-weight:600;font-size:13px;color:var(--ink-3)}
+    .keg .ku{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+    .keg .kr{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:99px;background:var(--pine-t);color:var(--pine);font-size:12.5px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+    .keg .ka{display:flex;gap:8px;margin-top:10px}
+    .keg li>div{min-width:0}
+    @media (max-width:520px){ .keg li{grid-template-columns:minmax(0,1fr);gap:6px} .keg .kt small{display:inline;margin-left:6px} }
+
+    /* --- dokumentasi --- */
+    .dropzone{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px dashed #9DB8AF;border-radius:13px;padding:26px 16px;text-align:center;color:var(--ink-2);cursor:pointer;background:var(--paper);transition:background .15s,border-color .15s}
+    .dropzone:hover{background:var(--pine-t);border-color:var(--pine)}
+    .dropzone svg{width:30px;height:30px;fill:none;stroke:var(--pine);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    .dropzone b{color:var(--ink);font-size:15px}
+    .dropzone span{font-size:13px;color:var(--ink-3)}
+    .docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:16px}
+    .doc{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);display:flex;flex-direction:column}
+    .doc .img{aspect-ratio:4/3;background:var(--line-2);display:flex;align-items:center;justify-content:center;color:var(--ink-3);font-size:13px}
+    .doc img{width:100%;height:100%;object-fit:cover;display:block}
+    .doc .b{padding:10px;display:flex;flex-direction:column;gap:8px;flex:1}
+    .doc textarea{min-height:66px;font-size:14px;padding:8px 10px}
+    .doc .bt{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+    .doc .no{position:absolute;top:8px;left:8px;background:var(--pine);color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;z-index:2;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+    .doc .tools{display:flex;gap:6px;align-items:center}
+    .doc .st{font-size:12px;color:var(--ink-3)}
+    .doc .st:empty{display:none}
+    .doc .fn{font-size:12px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .doc .grip{cursor:grab;user-select:none;font-size:16px;line-height:1;padding:8px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink-3)}
+    .doc .grip:active{cursor:grabbing}
+    .doc.drag{opacity:.4}
+    .doc.over{outline:3px dashed var(--pine);outline-offset:-3px}
+    .btn.mv{padding:0;width:36px;min-height:36px;font-size:12px}
+    .doc label.kl{margin:0;color:var(--ink);font-size:13px}
+    .doc label.kl b{color:var(--bad)}
+    .subhead{margin:26px 0 0;padding-top:22px;border-top:1px solid var(--line-2)}
+    .subhead:first-child{margin-top:0;padding-top:0;border-top:none}
+    @media (hover:none){ .doc .grip{display:none} }
+    @media (max-width:767px){
+      .datebar{width:100%}
+      .datebar input[type=date]{flex:1;width:auto;min-width:0;font-size:15px;padding:0 8px 0 12px}
+      .datebar .btn:not(.ic){flex:1}
+      .doc .grip{display:none}
+      .docs{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+      .formfoot .btn{flex:1}
+    }
+  
+  </style>
+</head>
+<body>
+<header class="nav"><a class="brand" href="index.html"><img src="assets/icons/icon-192.png" alt="" width="32" height="32">SKP Harian</a><nav><a class="" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg><span>Dashboard</span></a><a class="on" href="input.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span>SKP Harian</span></a><a class="" href="report.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg><span>Laporan</span></a><a class="" href="database.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Database</span></a></nav><div class="tools"><button class="btn sec sm" id="btnInstall" type="button" hidden>Pasang aplikasi</button><button class="btn sec sm" id="btnLogout" type="button">Keluar</button></div></header>
+<main>
+  <div class="pagehead">
+    <div>
+      <h1 id="hariLbl">SKP Harian</h1>
+      <p class="sub">Pilih shift, catat kegiatan, lalu unggah dokumentasi untuk tanggal ini.</p>
+    </div>
+    <div class="datebar">
+      <button class="btn sec ic" id="dPrev" aria-label="Hari sebelumnya"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <input type="date" id="tgl" aria-label="Tanggal">
+      <button class="btn sec ic" id="dNext" aria-label="Hari berikutnya"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="btn sec" id="dToday">Hari ini</button>
+      <a class="btn sec wide" id="lapLink" href="#">Lihat laporan</a>
+    </div>
+  </div>
+
+  <div class="split">
+    <div>
+      <section class="card">
+        <label for="shift">Shift <span class="req">*</span></label>
+        <select id="shift"></select>
+        <p class="hint" id="shiftInfo"></p>
+      </section>
+
+      <section class="card">
+        <h2 id="formTitle">Tambah kegiatan</h2>
+        <div class="grid-form" style="grid-template-columns:minmax(0,1fr)">
+          <div>
+            <label for="jm">Rentang jam</label>
+            <div class="jam"><input type="time" id="jm" aria-label="Jam mulai"><span>sampai</span><input type="time" id="js" aria-label="Jam selesai"></div>
+          </div>
+          <div>
+            <label for="rhk">RHK</label>
+            <select id="rhk"></select>
+          </div>
+          <div>
+            <label for="uraian">Uraian kegiatan</label>
+            <textarea id="uraian" placeholder="Tuliskan uraian kegiatan..."></textarea>
+          </div>
+        </div>
+        <div class="formfoot">
+          <button class="btn" id="saveKeg">Simpan kegiatan</button>
+          <button class="btn sec" id="cancelKeg" style="display:none">Batal ubah</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Daftar kegiatan</h2>
+      <div id="kegList"><div class="empty"><span class="spin"></span>Memuat...</div></div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:16px">
+    <h2>Dokumentasi</h2>
+    <div class="dropzone" id="drop" role="button" tabindex="0">
+      <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <b>Pilih foto</b>
+      <span>Boleh lebih dari satu. Foto berlaku untuk seluruh tanggal ini.</span>
+    </div>
+    <input type="file" id="files" accept="image/*" multiple style="display:none">
+    <p class="hint">Urutan foto menjadi nomor Gambar di laporan. Atur dengan tombol panah, atau seret kartu lewat ikon &#10303; di komputer.</p>
+    <div id="pending" class="docs"></div>
+    <div style="margin-top:14px;display:none;align-items:center;gap:14px;flex-wrap:wrap" id="upBar">
+      <button class="btn" id="upBtn">Unggah foto</button>
+      <span class="progress" id="upProg"></span>
+    </div>
+    <h2 class="subhead">Foto tersimpan</h2>
+    <div id="docList" class="docs" style="margin-top:14px"></div>
+  </section>
+</main>
+
+<script>
+  var M = { shift: [], rhk: [], periodeSkp: [], periodePelaporan: [], profil: {} };
+  var tanggal = /^\d{4}-\d{2}-\d{2}$/.test(PARAMS.tanggal || '') ? PARAMS.tanggal : todayStr();
+  var H = { kegiatan: [], dokumentasi: [], shiftId: '' };
+  var editId = '';
+  var pendingFiles = []; // {file, ket, url}
+  var uploading = false;
+  var showInvalid = false;
+  var shiftPromise = Promise.resolve(); // menunggu penyimpanan shift selesai sebelum simpan kegiatan/foto
+
+  /* ---------- Muat data ---------- */
+  function init(){
+    gs('getMasters').then(function(m){ M = m; return loadDay(); })
+      .catch(function(e){ toast(errMsg(e), true); });
+  }
+
+  function loadDay(){
+    $('tgl').value = tanggal;
+    $('hariLbl').textContent = fmtTglHari(tanggal);
+    $('lapLink').href = 'report.html?mode=harian&tanggal=' + tanggal;
+    if (history.replaceState) { try { history.replaceState(null, '', '?tanggal=' + tanggal); } catch (e) {} }
+    return gs('getHari', tanggal).then(function(h){
+      H = h; resetForm(); renderShift(); renderRhk(); renderKeg(); renderDocs();
+    });
+  }
+
+  function go(t){ if (uploading) return; if (pendingFiles.length && !confirm('Ada foto belum diunggah. Pindah tanggal?')) return; clearPending(); tanggal = t; loadDay().catch(function(e){ toast(errMsg(e), true); }); }
+
+  /* ---------- Shift ---------- */
+  function renderShift(){
+    var h = '<option value="">-- pilih shift (wajib) --</option>';
+    M.shift.forEach(function(s){
+      h += '<option value="' + esc(s.id) + '"' + (s.id === H.shiftId ? ' selected' : '') + '>' + esc(s.nama) + ' (' + s.jamMulai + ' - ' + s.jamSelesai + ')</option>';
+    });
+    $('shift').innerHTML = h;
+    $('shift').classList.toggle('invalid', !H.shiftId);
+    $('shiftInfo').textContent = !M.shift.length ? 'Belum ada shift. Tambahkan di menu Database.'
+      : (H.shiftId ? '' : 'Pilih shift terlebih dahulu sebelum mengisi kegiatan dan dokumentasi.');
+  }
+  function needShift(){
+    if (H.shiftId) return false;
+    $('shift').classList.add('invalid'); $('shift').focus();
+    toast('Pilih shift terlebih dahulu.', true);
+    return true;
+  }
+  function curShift(){ return M.shift.filter(function(s){ return s.id === $('shift').value; })[0]; }
+  // urutan kegiatan: shift malam (lewat tengah malam) -> jam setelah 00:00 dianggap hari berikutnya
+  function sortKeg(list, sh){
+    var lintas = !!sh && sh.jamSelesai <= sh.jamMulai;
+    function key(x){ return (lintas && x.jamMulai <= sh.jamSelesai ? '1' : '0') + x.jamMulai; }
+    return list.slice().sort(function(a, b){ var x = key(a), y = key(b); return x < y ? -1 : (x > y ? 1 : 0); });
+  }
+  $('shift').onchange = function(){
+    if (!this.value) { // shift wajib: tidak boleh dikosongkan kembali
+      this.value = H.shiftId;
+      toast('Shift wajib dipilih.', true);
+      return;
+    }
+    H.shiftId = this.value;
+    $('shift').classList.remove('invalid'); $('shiftInfo').textContent = '';
+    shiftPromise = gs('saveShiftHari', tanggal, this.value).then(function(){ toast('Shift tersimpan'); })
+      .catch(function(e){ toast(errMsg(e), true); });
+    if (!editId) applyShiftTime();
+    renderKeg();   // urutan daftar mengikuti shift yang dipilih
+  };
+  function applyShiftTime(){
+    var s = curShift();
+    if (s && !$('jm').value && !$('js').value) { $('jm').value = s.jamMulai; $('js').value = s.jamSelesai; }
+  }
+
+  /* ---------- RHK ---------- */
+  function rhkSorted(){
+    return M.rhk.slice().sort(function(a, b){
+      return (parseInt(String(a.kode).replace(/\D/g, ''), 10) || 0) - (parseInt(String(b.kode).replace(/\D/g, ''), 10) || 0);
+    });
+  }
+  function renderRhk(keep){
+    var h = '<option value="">-- pilih RHK --</option>';
+    rhkSorted().forEach(function(r){
+      var t = r.nama.length > 90 ? r.nama.slice(0, 90) + '...' : r.nama;
+      h += '<option value="' + esc(r.id) + '">' + esc(r.kode + ' - ' + t) + '</option>';
+    });
+    $('rhk').innerHTML = h;
+    if (keep) $('rhk').value = keep;
+    if (!M.rhk.length) toast('Belum ada RHK. Tambahkan di menu Database.', true);
+  }
+  function rhkName(id){ var r = M.rhk.filter(function(x){ return x.id === id; })[0]; return r ? (r.kode + ' - ' + r.nama) : '-'; }
+
+  /* ---------- Kegiatan ---------- */
+  function resetForm(){
+    editId = '';
+    $('jm').value = ''; $('js').value = ''; $('uraian').value = ''; $('rhk').value = '';
+    $('formTitle').textContent = 'Tambah kegiatan';
+    $('cancelKeg').style.display = 'none';
+    applyShiftTime();
+  }
+  function renderKeg(){
+    var c = $('kegList');
+    if (!H.kegiatan.length) { c.innerHTML = '<div class="empty">Belum ada kegiatan pada tanggal ini. Isi formulir di samping untuk menambahkan.</div>'; return; }
+    var h = '<ul class="keg">';
+    sortKeg(H.kegiatan, curShift()).forEach(function(k){
+      h += '<li><div class="kt">' + k.jamMulai.replace(':', '.') + '<small>sampai ' + k.jamSelesai.replace(':', '.') + '</small></div><div>' +
+           '<p class="ku">' + esc(k.uraian) + '</p>' +
+           '<span class="kr" title="' + esc(rhkName(k.rhkId)) + '">' + esc(rhkName(k.rhkId)) + '</span>' +
+           '<div class="ka"><button class="btn sec sm" data-act="edit" data-id="' + k.id + '">Ubah</button>' +
+           '<button class="btn del sm" data-act="del" data-id="' + k.id + '">Hapus</button></div></div></li>';
+    });
+    c.innerHTML = h + '</ul>';
+  }
+  $('kegList').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-act]'); if (!b) return;
+    var id = b.getAttribute('data-id');
+    if (b.getAttribute('data-act') === 'edit') {
+      var k = H.kegiatan.filter(function(x){ return x.id === id; })[0];
+      editId = id;
+      renderRhk(k.rhkId);
+      $('jm').value = k.jamMulai; $('js').value = k.jamSelesai; $('uraian').value = k.uraian;
+      $('formTitle').textContent = 'Ubah kegiatan';
+      $('cancelKeg').style.display = '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      if (!confirm('Hapus kegiatan ini?')) return;
+      gs('deleteKegiatan', id, tanggal).then(function(h){ H = h; resetForm(); renderKeg(); toast('Dihapus'); })
+        .catch(function(e){ toast(errMsg(e), true); });
+    }
+  });
+  $('cancelKeg').onclick = function(){ resetForm(); renderRhk(); };
+  $('saveKeg').onclick = function(){
+    var b = this;
+    if (needShift()) return;
+    var existing = editId ? H.kegiatan.filter(function(x){ return x.id === editId; })[0] : null;
+    var o = {
+      id: editId, tanggal: tanggal, jamMulai: $('jm').value, jamSelesai: $('js').value,
+      uraian: $('uraian').value, rhkId: $('rhk').value, createdAt: existing ? existing.createdAt : ''
+    };
+    b.disabled = true;
+    shiftPromise.then(function(){ return gs('saveKegiatan', o); }).then(function(h){
+      H = h; resetForm(); renderRhk(); renderKeg(); toast('Kegiatan tersimpan');
+    }).catch(function(e){ toast(errMsg(e), true); })
+      .then(function(){ b.disabled = false; });
+  };
+
+  /* ---------- Dokumentasi ---------- */
+  /* ---------- Pengurutan foto ---------- */
+  function moveItem(arr, from, to){
+    if (from === to || from < 0 || to < 0 || from >= arr.length || to >= arr.length) return false;
+    var it = arr.splice(from, 1)[0]; arr.splice(to, 0, it); return true;
+  }
+  function toolsHtml(i, n){
+    return '<div class="tools"><span class="grip" title="Seret untuk memindahkan">&#10303;</span>' +
+           '<button class="btn sec mv" data-mv="-1" data-pos="' + i + '"' + (i === 0 ? ' disabled' : '') + ' title="Geser ke depan">&#9664;</button>' +
+           '<button class="btn sec mv" data-mv="1" data-pos="' + i + '"' + (i === n - 1 ? ' disabled' : '') + ' title="Geser ke belakang">&#9654;</button></div>';
+  }
+  function enableDnD(box, onMove){
+    var from = null;
+    function card(e){ return e.target.closest ? e.target.closest('.doc[data-pos]') : null; }
+    function clean(){ Array.prototype.forEach.call(box.querySelectorAll('.doc'), function(c){ c.classList.remove('drag', 'over'); c.draggable = false; }); }
+    box.addEventListener('mousedown', function(e){ if (e.target.closest && e.target.closest('.grip')) { var c = card(e); if (c && !uploading) c.draggable = true; } });
+    box.addEventListener('dragstart', function(e){
+      var c = card(e); if (!c || !c.draggable) { e.preventDefault(); return; }
+      from = +c.getAttribute('data-pos'); c.classList.add('drag');
+      e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(from)); } catch (x) {}
+    });
+    box.addEventListener('dragover', function(e){ if (from === null) return; var c = card(e); if (c) { e.preventDefault(); c.classList.add('over'); } });
+    box.addEventListener('dragleave', function(e){ var c = card(e); if (c) c.classList.remove('over'); });
+    box.addEventListener('drop', function(e){
+      e.preventDefault(); var c = card(e), f = from; from = null; clean();
+      if (c && f !== null) onMove(f, +c.getAttribute('data-pos'));
+    });
+    box.addEventListener('dragend', function(){ from = null; clean(); });
+  }
+
+  var thumbs = {};          // cache thumbnail agar tidak dimuat ulang saat urutan diubah
+  var saveOrderTimer = null;
+  function saveOrderSoon(){
+    clearTimeout(saveOrderTimer);
+    var tg = tanggal;
+    saveOrderTimer = setTimeout(function(){
+      var ids = H.dokumentasi.map(function(d){ return d.id; });
+      gs('saveUrutanDokumentasi', tg, ids).then(function(){ toast('Urutan foto tersimpan'); })
+        .catch(function(e){ toast(errMsg(e), true); });
+    }, 500);
+  }
+  function moveSaved(from, to){
+    if (!moveItem(H.dokumentasi, from, to)) return;
+    renderDocs(); saveOrderSoon();
+  }
+  function movePending(from, to){
+    if (uploading) return;
+    if (!moveItem(pendingFiles, from, to)) return;
+    renderPending();
+  }
+
+  function renderDocs(){
+    var c = $('docList');
+    if (!H.dokumentasi.length) { c.innerHTML = '<div class="empty" style="grid-column:1/-1">Belum ada dokumentasi pada tanggal ini.</div>'; return; }
+    var h = '', n = H.dokumentasi.length;
+    H.dokumentasi.forEach(function(d, i){
+      h += '<div class="doc" data-id="' + d.id + '" data-pos="' + i + '"><span class="no">Gambar ' + (i + 1) + '</span>' +
+           '<div class="img" id="im_' + d.id + '"><span class="spin"></span>memuat</div>' +
+           '<div class="b"><textarea data-ket="' + d.id + '" placeholder="Keterangan foto...">' + esc(d.keterangan) + '</textarea>' +
+           '<div class="st" id="st_' + d.id + '"></div>' +
+           '<div class="bt">' + toolsHtml(i, n) + '<button class="btn del sm" data-del="' + d.id + '">Hapus</button></div></div></div>';
+    });
+    c.innerHTML = h;
+    // thumbnail: pakai cache, sisanya dimuat satu per satu
+    var q = [];
+    H.dokumentasi.forEach(function(d){
+      var el = $('im_' + d.id);
+      if (thumbs[d.fileId] !== undefined) { if (el) el.innerHTML = thumbs[d.fileId] ? '<img src="' + thumbs[d.fileId] + '">' : 'gambar tidak tersedia'; }
+      else q.push(d);
+    });
+    (function next(){
+      var d = q.shift(); if (!d) return;
+      gs('getImage', d.fileId, true).then(function(u){
+        thumbs[d.fileId] = u || '';
+        var el = $('im_' + d.id);
+        if (el) el.innerHTML = u ? '<img src="' + u + '">' : 'gambar tidak tersedia';
+      }).catch(function(){ }).then(next);
+    })();
+  }
+  $('docList').addEventListener('focusout', function(ev){
+    var t = ev.target; var id = t.getAttribute && t.getAttribute('data-ket'); if (!id) return;
+    var d = H.dokumentasi.filter(function(x){ return x.id === id; })[0];
+    if (!d || d.keterangan === t.value.trim()) return;
+    d.keterangan = t.value.trim();
+    var st = $('st_' + id); if (st) st.textContent = 'menyimpan...';
+    gs('updateKeterangan', id, t.value).then(function(){ if (st) st.textContent = 'tersimpan'; })
+      .catch(function(e){ if (st) st.textContent = ''; toast(errMsg(e), true); });
+  });
+  $('docList').addEventListener('click', function(ev){
+    var mv = ev.target.closest('[data-mv]');
+    if (mv) { var p = +mv.getAttribute('data-pos'); moveSaved(p, p + (+mv.getAttribute('data-mv'))); return; }
+    var b = ev.target.closest('[data-del]'); if (!b) return;
+    if (!confirm('Hapus foto ini?')) return;
+    gs('deleteDokumentasi', b.getAttribute('data-del'), tanggal).then(function(h){ H = h; renderDocs(); toast('Dihapus'); })
+      .catch(function(e){ toast(errMsg(e), true); });
+  });
+
+  // pilih file
+  $('drop').onclick = function(){ if (!uploading) $('files').click(); };
+  $('drop').onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.click(); } };
+  $('files').onchange = function(){
+    Array.prototype.forEach.call(this.files, function(f){
+      if (!/^image\//.test(f.type)) { toast(f.name + ' bukan gambar, dilewati.', true); return; }
+      pendingFiles.push({ file: f, ket: '', url: URL.createObjectURL(f) });
+    });
+    this.value = '';
+    renderPending();
+  };
+  function clearPending(){ pendingFiles.forEach(function(p){ URL.revokeObjectURL(p.url); }); pendingFiles = []; renderPending(); }
+  function renderPending(){
+    var c = $('pending');
+    $('upBar').style.display = pendingFiles.length ? 'flex' : 'none';
+    if (!pendingFiles.length) { c.innerHTML = ''; return; }
+    var h = '', n = pendingFiles.length, base = H.dokumentasi.length;
+    pendingFiles.forEach(function(p, i){
+      h += '<div class="doc" data-pos="' + i + '"><span class="no">Gambar ' + (base + i + 1) + '</span><div class="img"><img src="' + p.url + '"></div><div class="b">' +
+           '<label class="kl">Keterangan foto <b>*</b></label>' +
+           '<textarea data-pk="' + i + '" class="' + (showInvalid && !p.ket.trim() ? 'invalid' : '') + '" placeholder="Tuliskan keterangan foto ini...">' + esc(p.ket) + '</textarea>' +
+           '<div class="fn">' + esc(p.file.name) + '</div>' +
+           '<div class="bt">' + toolsHtml(i, n) + '<button class="btn sec sm" data-rm="' + i + '">Batal</button></div></div></div>';
+    });
+    c.innerHTML = h;
+  }
+  $('pending').addEventListener('input', function(ev){
+    var i = ev.target.getAttribute && ev.target.getAttribute('data-pk');
+    if (i !== null && i !== undefined && pendingFiles[i]) {
+      pendingFiles[i].ket = ev.target.value;
+      if (ev.target.value.trim()) ev.target.classList.remove('invalid');
+    }
+  });
+  $('pending').addEventListener('click', function(ev){
+    var mv = ev.target.closest('[data-mv]');
+    if (mv) { var p = +mv.getAttribute('data-pos'); movePending(p, p + (+mv.getAttribute('data-mv'))); return; }
+    var b = ev.target.closest('[data-rm]'); if (!b || uploading) return;
+    var i = +b.getAttribute('data-rm');
+    URL.revokeObjectURL(pendingFiles[i].url);
+    pendingFiles.splice(i, 1); renderPending();
+  });
+
+  enableDnD($('docList'), moveSaved);
+  enableDnD($('pending'), movePending);
+
+  // kompres di browser agar upload ringan
+  function compress(file){
+    return new Promise(function(res, rej){
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function(){
+        var max = 1600, s = Math.min(1, max / Math.max(img.width, img.height));
+        var w = Math.round(img.width * s), h = Math.round(img.height * s);
+        var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        var d = cv.toDataURL('image/jpeg', 0.8);
+        URL.revokeObjectURL(url);
+        res(d.split(',')[1]);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('Gagal membaca ' + file.name + ' (format tidak didukung browser).')); };
+      img.src = url;
+    });
+  }
+
+  $('upBtn').onclick = function(){
+    if (uploading || !pendingFiles.length) return;
+    if (needShift()) return;
+    var kosong = pendingFiles.filter(function(p){ return !p.ket.trim(); }).length;
+    if (kosong) {
+      showInvalid = true; renderPending();
+      var first = document.querySelector('#pending textarea.invalid'); if (first) first.focus();
+      toast('Keterangan wajib diisi untuk setiap foto (' + kosong + ' foto belum diberi keterangan).', true);
+      return;
+    }
+    showInvalid = false;
+    uploading = true; var btn = this; btn.disabled = true;
+    var total = pendingFiles.length, done = 0, fail = 0;
+    var queue = pendingFiles.slice();
+    var failed = [];
+    function next(){
+      var p = queue.shift();
+      if (!p) {
+        uploading = false; btn.disabled = false;
+        pendingFiles = failed; renderPending();
+        $('upProg').textContent = '';
+        toast(done + ' foto terunggah' + (fail ? ', ' + fail + ' gagal' : ''), fail > 0);
+        gs('getHari', tanggal).then(function(h){ H = h; renderDocs(); });
+        return;
+      }
+      $('upProg').textContent = 'Mengunggah ' + (done + fail + 1) + ' dari ' + total + '...';
+      compress(p.file).then(function(b64){
+        return gs('uploadDokumentasi', tanggal, { name: p.file.name.replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', data: b64, keterangan: p.ket });
+      }).then(function(){ done++; URL.revokeObjectURL(p.url); })
+        .catch(function(e){ fail++; failed.push(p); toast(errMsg(e), true); })
+        .then(next);
+    }
+    shiftPromise.then(next); // pastikan shift sudah tersimpan sebelum foto diunggah
+  };
+
+  /* ---------- Navigasi tanggal ---------- */
+  $('tgl').onchange = function(){ if (this.value) go(this.value); };
+  $('dPrev').onclick = function(){ go(addDays(tanggal, -1)); };
+  $('dNext').onclick = function(){ go(addDays(tanggal, 1)); };
+  $('dToday').onclick = function(){ go(todayStr()); };
+
+  init();
+</script>
+</body>
+</html>

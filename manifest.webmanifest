@@ -1,0 +1,17 @@
+{
+  "name": "SKP Harian",
+  "short_name": "SKP Harian",
+  "description": "Catat kegiatan harian, dokumentasi, dan cetak laporan SKP.",
+  "lang": "id",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EEF3FB",
+  "theme_color": "#1556CC",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

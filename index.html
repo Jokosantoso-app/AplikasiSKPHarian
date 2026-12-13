@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dashboard - SKP Harian</title>
+  <meta name="theme-color" content="#1556CC">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SKP Harian">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="config.js"></script>
+  <script src="assets/app.js"></script>
+  <style>
+    .monthbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .monthbar input[type=month]{width:190px;font-weight:700}
+    .monthbar .btn.ic{padding:0;width:44px}
+    @media (max-width:767px){ .monthbar{flex-wrap:nowrap} .monthbar input[type=month]{flex:1;width:auto;min-width:0;padding-right:8px;font-size:14px} .monthbar .btn{padding:0 12px} .monthbar .btn.ic{width:40px;flex:none} }
+
+    /* --- ringkasan bulan --- */
+    .hero{position:relative;overflow:hidden;padding:28px 28px 24px;border:none;color:#fff;background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 70%,#1B6BE0 100%);box-shadow:0 18px 40px -22px rgba(10,42,115,.7)}
+    .hero::before{content:"";position:absolute;right:-70px;top:-90px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(245,180,0,.38),rgba(245,180,0,0) 68%);pointer-events:none}
+    .hero>*{position:relative}
+    .hero-top{display:flex;justify-content:space-between;gap:24px 40px;flex-wrap:wrap;align-items:flex-end}
+    .big{font-size:58px;line-height:1;font-weight:800;letter-spacing:-.04em;color:#fff}
+    .big small{font-size:20px;font-weight:600;letter-spacing:-.01em;color:rgba(255,255,255,.78);margin-left:10px}
+    .hero p.cap{margin:10px 0 0;color:rgba(255,255,255,.82);font-size:14.5px}
+    .facts{display:flex;gap:34px;flex-wrap:wrap}
+    .fact b{display:block;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+    .fact span{font-size:13px;color:rgba(255,255,255,.7);font-weight:500}
+    .fact.warn b{color:#FFB3AB}
+
+    /* --- batang harian: satu batang = satu hari --- */
+    .tally{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;margin-top:26px;height:44px;align-items:end}
+    .tally a{display:block;border-radius:4px;background:rgba(255,255,255,.2);height:62%;transition:height .12s}
+    .tally a:hover{height:100%}
+    .tally a.f{background:#46C985}
+    .tally a.m{background:#FF8F86}
+    .tally a.t{background:var(--gold);height:100%}
+    .tally-axis{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:rgba(255,255,255,.65)}
+    .legend{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:rgba(255,255,255,.85)}
+    .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+    /* --- kalender --- */
+    .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+    .cal .h{font-size:13px;font-weight:600;color:var(--ink-3);text-align:left;padding:0 4px 2px}
+    .cell{display:flex;flex-direction:column;justify-content:space-between;height:92px;overflow:hidden;border:1px solid var(--line);border-radius:11px;padding:9px 11px;text-decoration:none;color:var(--ink);background:var(--surface);transition:border-color .15s,box-shadow .15s}
+    .cell:hover{border-color:var(--pine);box-shadow:0 2px 10px rgba(21,86,204,.2)}
+    .cell .d{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-weight:800;font-size:16px;letter-spacing:-.01em}
+    .cell .d em{font-style:normal;font-weight:600;font-size:11.5px;color:var(--ink-3)}
+    .cell .m{font-size:12px;line-height:1.35;color:var(--ink-2)}
+    .cell .m b{font-weight:700;color:var(--ink)}
+    .cell.future{color:var(--ink-3);background:transparent}
+    .cell.filled{background:var(--ok-t);border-color:#B9DEC8}
+    .cell.filled .d{color:var(--ok)}
+    .cell.missing{background:var(--bad-t);border-color:#F2C5C0}
+    .cell.missing .d{color:var(--bad)}
+    .cell.missing .m{color:var(--bad)}
+    .cell.today{box-shadow:inset 0 0 0 2px var(--gold)}
+    .cell.blank{border:none;background:none;pointer-events:none;min-height:0}
+
+    .chips{display:flex;gap:8px;flex-wrap:wrap}
+    .chips a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:99px;background:var(--bad-t);color:var(--bad);text-decoration:none;font-size:13.5px;font-weight:600;border:1px solid #F2C5C0}
+    .chips a:hover{background:#F8D9D5}
+
+    @media (max-width:767px){
+      .hero{padding:20px 18px 18px}
+      .big{font-size:46px}
+      .big small{font-size:17px}
+      .facts{gap:26px}
+      .fact b{font-size:22px}
+      .tally{height:38px;gap:2px;margin-top:22px}
+      .cal{gap:5px}
+      .cell{height:58px;padding:7px 8px;border-radius:9px}
+      .cell .d em{display:none}
+      .cell .d{font-size:14.5px}
+      .cell .m{display:none}
+      .cell.has-doc::after{content:"";position:absolute;right:7px;top:7px;width:6px;height:6px;border-radius:50%;background:var(--pine)}
+      .cell{position:relative}
+      .monthbar{width:100%}
+      .monthbar input[type=month]{flex:1;width:auto;min-width:0;font-size:15px;padding:0 8px 0 12px}
+    }
+  
+  </style>
+</head>
+<body>
+<header class="nav"><a class="brand" href="index.html"><img src="assets/icons/icon-192.png" alt="" width="32" height="32">SKP Harian</a><nav><a class="on" href="index.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg><span>Dashboard</span></a><a class="" href="input.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span>SKP Harian</span></a><a class="" href="report.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg><span>Laporan</span></a><a class="" href="database.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Database</span></a></nav><div class="tools"><button class="btn sec sm" id="btnInstall" type="button" hidden>Pasang aplikasi</button><button class="btn sec sm" id="btnLogout" type="button">Keluar</button></div></header>
+<main>
+  <div class="pagehead">
+    <div>
+      <h1>Dashboard</h1>
+      <p class="sub">Kelengkapan laporan harian per bulan. Ketuk tanggal untuk mengisi atau mengubah.</p>
+    </div>
+    <div class="monthbar">
+      <button class="btn sec ic" id="prev" aria-label="Bulan sebelumnya"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <input type="month" id="bulan" aria-label="Pilih bulan">
+      <button class="btn sec ic" id="next" aria-label="Bulan berikutnya"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="btn sec" id="now">Bulan ini</button>
+    </div>
+  </div>
+
+  <div id="body"><div class="card"><span class="spin"></span>Memuat data...</div></div>
+</main>
+
+<script>
+  var DOWN = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
+  var ym = (function(){ var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1); })();
+
+  function shiftMonth(n){
+    var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n;
+    var d = new Date(y, m, 1);
+    ym = d.getFullYear() + '-' + pad(d.getMonth() + 1);
+    load();
+  }
+
+  function load(){
+    $('bulan').value = ym;
+    $('body').innerHTML = '<div class="card"><span class="spin"></span>Memuat data...</div>';
+    gs('getDashboard', ym).then(render).catch(function(e){ toast(errMsg(e), true); $('body').innerHTML = ''; });
+  }
+
+  function render(r){
+    var s = r.ringkasan, nama = BULAN[+r.ym.slice(5, 7) - 1] + ' ' + r.ym.slice(0, 4);
+    var lanjut = s.hariKerjaBerjalan;
+    var h = '<section class="card hero"><div class="hero-top"><div>';
+    if (lanjut) {
+      h += '<div class="big">' + s.terisi + '<small>dari ' + lanjut + ' hari</small></div>' +
+           '<p class="cap">sudah dilaporkan pada ' + nama + (s.belum.length ? '' : '. Semua hari sudah terisi.') + '</p>';
+    } else {
+      h += '<div class="big">0<small>hari berjalan</small></div><p class="cap">' + nama + ' belum dimulai.</p>';
+    }
+    h += '</div><div class="facts">' +
+         '<div class="fact"><b>' + s.totalKegiatan + '</b><span>kegiatan</span></div>' +
+         '<div class="fact"><b>' + s.totalDokumentasi + '</b><span>foto dokumentasi</span></div>' +
+         '<div class="fact' + (s.belum.length ? ' warn' : '') + '"><b>' + s.belum.length + '</b><span>belum diisi</span></div>' +
+         '</div></div>';
+
+    // satu batang = satu hari
+    h += '<div class="tally" role="list">';
+    r.days.forEach(function(d){
+      var cls = d.terisi ? 'f' : (d.tanggal <= r.today ? 'm' : '');
+      if (d.tanggal === r.today) cls += ' t';
+      h += '<a role="listitem" class="' + cls + '" href="input.html?tanggal=' + d.tanggal + '" title="' + esc(fmtTglHari(d.tanggal)) + (d.terisi ? ': ' + d.kegiatan + ' kegiatan' : ': belum diisi') + '"></a>';
+    });
+    h += '</div><div class="tally-axis"><span>1</span><span>' + r.days.length + '</span></div>';
+    h += '<div class="legend"><span><i style="background:#46C985"></i>Sudah diisi</span>' +
+         '<span><i style="background:#FF8F86"></i>Belum diisi</span>' +
+         '<span><i style="background:var(--gold)"></i>Hari ini</span>' +
+         '<span><i style="background:rgba(255,255,255,.25)"></i>Belum tiba</span></div></section>';
+
+    // kalender
+    h += '<section class="card"><h2>' + nama + '</h2><div class="cal">';
+    DOWN.forEach(function(n){ h += '<div class="h">' + n + '</div>'; });
+    var off = (r.days[0].dow + 6) % 7;
+    for (var i = 0; i < off; i++) h += '<div class="cell blank"></div>';
+    r.days.forEach(function(d){
+      var cls = 'cell';
+      if (d.terisi) cls += ' filled'; else if (d.tanggal <= r.today) cls += ' missing'; else cls += ' future';
+      if (d.tanggal === r.today) cls += ' today';
+      if (d.dokumentasi) cls += ' has-doc';
+      var meta = '';
+      if (d.terisi) meta = '<b>' + d.kegiatan + '</b> kegiatan' + (d.dokumentasi ? '<br><b>' + d.dokumentasi + '</b> foto' : '');
+      else if (d.tanggal <= r.today) meta = 'Belum diisi';
+      h += '<a class="' + cls + '" href="input.html?tanggal=' + d.tanggal + '">' +
+           '<div class="d">' + d.d + (d.shift ? '<em>' + esc(d.shift) + '</em>' : '') + '</div><div class="m">' + meta + '</div></a>';
+    });
+    h += '</div></section>';
+
+    if (s.belum.length) {
+      h += '<section class="card"><h2>Perlu diisi</h2><div class="chips">';
+      s.belum.forEach(function(t){
+        h += '<a href="input.html?tanggal=' + t + '">' + fmtTglHari(t) + '</a>';
+      });
+      h += '</div></section>';
+    }
+    $('body').innerHTML = h;
+  }
+
+  $('bulan').addEventListener('change', function(){ if (this.value) { ym = this.value; load(); } });
+  $('prev').onclick = function(){ shiftMonth(-1); };
+  $('next').onclick = function(){ shiftMonth(1); };
+  $('now').onclick = function(){ var d = new Date(); ym = d.getFullYear() + '-' + pad(d.getMonth() + 1); load(); };
+  load();
+</script>
+</body>
+</html>

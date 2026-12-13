@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Laporan - SKP Harian</title>
+  <meta name="theme-color" content="#1556CC">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SKP Harian">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="config.js"></script>
+  <script src="assets/app.js"></script>
+  <style>
+    /* =====================================================================
+       LAPORAN HARIAN - mengikuti Template_SKP_Harian.docx
+       A4, margin atas 31,8 mm / kanan 20 mm / bawah 20 mm / kiri 30 mm
+       Times New Roman 11 pt
+       ===================================================================== */
+    .lap{background:#fff;width:210mm;max-width:none;margin:0 auto 16px;padding:12.5mm 20mm 20mm 30mm;box-sizing:border-box;
+         border:1px solid var(--line);box-shadow:0 1px 6px rgba(0,0,0,.08);
+         font-family:'Times New Roman',Times,serif;font-size:11pt;line-height:1.15;color:#000;text-align:left}
+    .lap p{margin:0}
+    .lap b{font-weight:bold}
+
+    /* kop surat */
+    .kop{position:relative;min-height:25mm;padding-bottom:2mm;border-bottom:.75pt solid #000;margin-bottom:5mm}
+    .kop img{position:absolute;left:-1mm;top:2mm;width:21.8mm;height:auto}
+    .kop .kt{text-align:center;padding-left:26mm}
+    .kop .k1{font-size:16pt;font-weight:bold}
+    .kop .k2{font-size:12pt;font-weight:bold}
+    .kop .ka{font-size:10pt}
+
+    /* tabel */
+    .lap table{border-collapse:collapse;width:100%;table-layout:fixed}
+    .lap table.bd td,.lap table.bd th{border:.5pt solid #000;padding:0 1.9mm;vertical-align:top}
+    .lap table.nb td{border:none;padding:0 1.9mm 0 0;vertical-align:top}
+    .lap th{font-weight:bold;text-align:center;text-transform:none;letter-spacing:0;color:#000;background:none;font-size:inherit}
+    .lap table.bd tr,.lap table.nb tr{break-inside:avoid}
+    .lap table.pg>thead>tr>td,.lap table.pg>tbody>tr>td,.lap table.pg>tfoot>tr>td{padding:0;border:none;background:none}
+    .sp-top,.sp-bot{height:0}
+    .lap .c{text-align:center}
+    .lap .b{font-weight:bold}
+    .lap .i{font-style:italic}
+    .lap .t12{font-size:12pt}
+    .lap .ttl p{margin-bottom:.7mm}
+    .lap .sp{height:5mm}
+
+    /* teks */
+    .lap .h{font-weight:bold;font-size:12pt;margin:2.1mm 0 1.4mm;break-after:avoid}
+    .lap .sh{font-weight:bold;margin:0 0 .7mm 8.5mm;break-after:avoid}
+    .lap .st{margin:0 0 1.4mm 17mm;text-align:justify}
+    .lap .pi{margin:0 0 1.4mm 8.5mm;text-align:justify}
+    .lap .p0{margin:0 0 1.4mm;break-after:avoid}
+
+    /* dokumentasi */
+    .lap .pgbreak{break-before:page}
+    .lap table.foto td{width:50%;text-align:center;padding:1mm 1.9mm}
+    .lap .fimg{margin:1.2mm 0 .7mm;min-height:10mm}
+    .lap .fimg img{max-width:63.5mm;max-height:47.6mm;width:auto;height:auto;display:inline-block}
+    .lap .fph{height:47mm;display:flex;align-items:center;justify-content:center;color:#888;font-size:9pt}
+    .lap .cap{font-size:9pt;margin-bottom:1mm}
+
+    /* tanda tangan */
+    .lap .ttd{margin-top:2.1mm;break-inside:avoid}
+    .lap .ttd .gap{height:19mm;position:relative}
+    .lap .ttd .gap img{position:absolute;left:2mm;bottom:-1.5mm;height:20mm;width:auto}
+    #out.nottd .ttdimg{display:none}
+
+    @media screen{
+      #outwrap{overflow-x:hidden}
+      #out{zoom:var(--z,1)}
+      #out .lap{margin-bottom:22px;border-radius:4px;box-shadow:0 2px 14px rgba(14,40,32,.12)}
+    }
+    .ctl{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+    .ctl .f{flex:1 1 220px;min-width:0}
+    .ctl .f.sm{flex:0 1 190px}
+    .ctl .acts{display:flex;gap:10px;flex-wrap:wrap}
+    .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;margin:0}
+    .chk input{width:18px;height:18px;accent-color:var(--pine);margin:0}
+    .note{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:var(--line-2);color:var(--ink-2);font-size:13px}
+    .warnbox{margin:12px 0 0;padding:12px 14px;border-radius:10px;background:var(--gold-t);color:#6B4B00;font-size:13.5px}
+    .warnbox:empty{display:none}
+    @media (max-width:767px){ .ctl .acts{width:100%} .ctl .acts .btn{flex:1} }
+    @media print{
+      @page{size:A4;margin:0}   /* margin dibuat lewat spacer thead/tfoot agar kop bisa naik ke area margin atas */
+      html,body{background:#fff}
+      .nav,.noprint,#toast{display:none!important}
+      main{padding:0;max-width:none;margin:0}
+      .lap{width:auto;max-width:none;margin:0;padding:0;border:none;box-shadow:none;break-after:page}
+      .lap table.pg{width:160mm;margin:0 20mm 0 30mm}
+      .sp-top{height:31.8mm}
+      .sp-bot{height:20mm}
+      #out .lap:last-child{break-after:auto}
+      .kop{margin-top:-19.3mm}   /* kop naik ke area margin atas, seperti header halaman pertama di Word */
+    }
+  
+  </style>
+</head>
+<body>
+<header class="nav"><a class="brand" href="index.html"><img src="assets/icons/icon-192.png" alt="" width="32" height="32">SKP Harian</a><nav><a class="" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg><span>Dashboard</span></a><a class="" href="input.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span>SKP Harian</span></a><a class="on" href="report.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg><span>Laporan</span></a><a class="" href="database.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Database</span></a></nav><div class="tools"><button class="btn sec sm" id="btnInstall" type="button" hidden>Pasang aplikasi</button><button class="btn sec sm" id="btnLogout" type="button">Keluar</button></div></header>
+<main>
+  <div class="noprint">
+    <div class="pagehead">
+      <div>
+        <h1>Laporan</h1>
+        <p class="sub">Pratinjau laporan harian, lalu simpan sebagai PDF.</p>
+      </div>
+    </div>
+    <section class="card">
+      <div class="ctl">
+        <div class="f">
+          <label for="mode">Jenis laporan</label>
+          <select id="mode">
+            <option value="harian">Satu tanggal</option>
+            <option value="harianSemua">Semua tanggal dalam periode (satu PDF)</option>
+          </select>
+        </div>
+        <div class="f sm" id="wTgl">
+          <label for="tgl">Tanggal</label>
+          <input type="date" id="tgl">
+        </div>
+        <div class="f" id="wPp" style="display:none">
+          <label for="pp">Periode pelaporan</label>
+          <select id="pp"></select>
+        </div>
+        <label class="chk"><input type="checkbox" id="chkTtd" checked> Sertakan tanda tangan</label>
+        <div class="acts">
+          <button class="btn" id="show">Tampilkan</button>
+          <button class="btn sec" id="print" disabled>Simpan PDF</button>
+        </div>
+      </div>
+      <div class="progress" id="prog" style="margin-top:12px"></div>
+      <div class="warnbox" id="warn"></div>
+      <p class="note">Di dialog cetak, pilih tujuan "Simpan sebagai PDF", ukuran A4, margin "Default", dan matikan "Header dan footer".</p>
+    </section>
+  </div>
+
+  <div id="outwrap"><div id="out"></div></div>
+</main>
+
+<script>
+  var TTD = '';          // diambil dari server (getTtd), tidak disimpan di repo
+  var LOGO = "assets/logo.png";
+  var M = { periodePelaporan: [] };
+  var imgQueue = [];
+
+  /* ---------- Inisialisasi ---------- */
+  $('mode').value = (PARAMS.mode === 'harianSemua' || PARAMS.mode === 'periode') ? 'harianSemua' : 'harian';
+  $('tgl').value = /^\d{4}-\d{2}-\d{2}$/.test(PARAMS.tanggal || '') ? PARAMS.tanggal : todayStr();
+  applyMode();
+
+  gs('getMasters').then(function(m){
+    M = m;
+    var h = '<option value="">-- pilih periode pelaporan --</option>';
+    m.periodePelaporan.forEach(function(p){
+      h += '<option value="' + esc(p.id) + '">' + esc(p.nama) + ' (' + fmtTgl(p.mulai) + ' - ' + fmtTgl(p.selesai) + ')</option>';
+    });
+    $('pp').innerHTML = h;
+    if (PARAMS.periode) $('pp').value = PARAMS.periode;
+    if ($('mode').value === 'harian' && PARAMS.tanggal) show();
+    else if ($('mode').value === 'harianSemua' && $('pp').value) show();
+  }).catch(function(e){ toast(errMsg(e), true); });
+
+  function applyMode(){
+    var m = $('mode').value;
+    $('wTgl').style.display = m === 'harian' ? '' : 'none';
+    $('wPp').style.display = m === 'harian' ? 'none' : '';
+  }
+  $('mode').onchange = function(){ applyMode(); clearOut(); };
+  $('show').onclick = show;
+  $('print').onclick = function(){ window.print(); };
+  function applyTtd(){ $('out').classList.toggle('nottd', !$('chkTtd').checked); }
+  $('chkTtd').onchange = applyTtd;
+
+  function fitPreview(){
+    var avail = $('outwrap').clientWidth, w = 794;
+    document.documentElement.style.setProperty('--z', avail < w ? (avail / w).toFixed(3) : 1);
+  }
+  window.addEventListener('resize', fitPreview);
+  function clearOut(){ $('out').innerHTML = ''; $('print').disabled = true; $('prog').textContent = ''; $('warn').innerHTML = ''; }
+
+  var ttdReady = null;
+  function loadTtd(){
+    if (!ttdReady) ttdReady = gs('getTtd').then(function(u){ TTD = u || ''; }).catch(function(){ ttdReady = null; TTD = ''; });
+    return ttdReady;
+  }
+
+  function show(){
+    var m = $('mode').value, job;
+    if (m === 'harian') {
+      if (!$('tgl').value) { toast('Pilih tanggal dahulu', true); return; }
+      job = gs('getReportHari', $('tgl').value);
+    } else {
+      if (!$('pp').value) { toast('Pilih periode pelaporan dahulu', true); return; }
+      job = gs('getReport', $('pp').value);
+    }
+    clearOut();
+    $('print').disabled = true; $('show').disabled = true;
+    $('prog').innerHTML = '<span class="spin"></span>Menyusun laporan...';
+    job.then(function(r){ return loadTtd().then(function(){ render(r); }); })
+       .catch(function(e){ toast(errMsg(e), true); $('prog').textContent = ''; $('warn').textContent = errMsg(e); })
+       .then(function(){ $('show').disabled = false; });
+  }
+
+  /* ---------- Format teks sesuai template ---------- */
+  function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+  function tglPad(s){ var d = parseD(s); return pad2(d.getDate()) + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear(); }   // 01 Oktober 2026
+  function tglHariPad(s){ return HARI[parseD(s).getDay()] + ', ' + tglPad(s); }                                         // Kamis, 01 Oktober 2026
+  function addDay1(s){ var d = parseD(s); d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function lintasHari(sh){ return sh.jamSelesai <= sh.jamMulai; }                       // shift yang berakhir setelah tengah malam (mis. Malam 22.00-06.00)
+  function tglAkhir(d){ return lintasHari(d.shift) ? addDay1(d.tanggal) : d.tanggal; }  // tanggal terakhir pelaksanaan
+  function tglLapor(d){                                                                  // Kamis, 01 Oktober 2026  |  Minggu\u2013Senin, 15\u201316 November 2026
+    var b = tglAkhir(d);
+    if (b === d.tanggal) return tglHariPad(d.tanggal);
+    var A = parseD(d.tanggal), B = parseD(b), hari = HARI[A.getDay()] + '\u2013' + HARI[B.getDay()];
+    if (A.getFullYear() !== B.getFullYear()) return hari + ', ' + tglPad(d.tanggal) + ' \u2013 ' + tglPad(b);
+    if (A.getMonth() !== B.getMonth()) return hari + ', ' + pad2(A.getDate()) + ' ' + BULAN[A.getMonth()] + ' \u2013 ' + pad2(B.getDate()) + ' ' + BULAN[B.getMonth()] + ' ' + A.getFullYear();
+    return hari + ', ' + pad2(A.getDate()) + '\u2013' + pad2(B.getDate()) + ' ' + BULAN[A.getMonth()] + ' ' + A.getFullYear();
+  }
+  function dot(t){ return String(t).replace(':', '.'); }                                                                 // 07:00 -> 07.00
+  function shiftBase(n){ return String(n).replace(/^shift\s+/i, '').trim(); }                                            // "Shift Pagi" / "Pagi" -> Pagi
+  function shiftTitle(s){ return 'Shift ' + shiftBase(s.nama) + ' (' + dot(s.jamMulai) + '-' + dot(s.jamSelesai) + ')'; }   // Shift Pagi (07.00-15.00)
+  function shiftScope(s){ return 'Shift ' + shiftBase(s.nama) + ' (' + dot(s.jamMulai) + '–' + dot(s.jamSelesai) + ')'; } // Shift Pagi (07.00–15.00)
+  function periodeSkpTxt(k){
+    if (!k) return '-';
+    var a = parseD(k.mulai), b = parseD(k.selesai);
+    return a.getDate() + ' ' + BULAN[a.getMonth()] + (a.getFullYear() !== b.getFullYear() ? ' ' + a.getFullYear() : '') +
+           ' s.d. ' + b.getDate() + ' ' + BULAN[b.getMonth()] + ' ' + b.getFullYear();
+  }
+  function lowerFirst(s){
+    s = String(s || '').trim().replace(/[.;,\s]+$/, '');
+    if (s.length === 1) return s.toLowerCase();
+    if (/[A-Z]/.test(s.charAt(0)) && !/[A-Z]/.test(s.charAt(1))) return s.charAt(0).toLowerCase() + s.slice(1);
+    return s;   // singkatan (mis. "CS", "SK") dibiarkan
+  }
+  function joinSerta(a){
+    if (a.length <= 1) return a.join('');
+    if (a.length === 2) return a[0] + ' serta ' + a[1];
+    return a.slice(0, -1).join('; ') + '; serta ' + a[a.length - 1];
+  }
+  function fill(t, v){ return String(t || '').replace(/\{(\w+)\}/g, function(m, k){ return v[k] !== undefined ? v[k] : m; }); }
+  function html(s){ return esc(s).replace(/\n/g, '<br>'); }
+  function lines(s){ return String(s || '').split('\n').map(function(x){ return x.trim(); }).filter(Boolean); }
+
+  /* ---------- Satu laporan harian (satu tanggal) ---------- */
+  function laporanHtml(d, p, t){
+    var v = { jabatan: p.jabatan || '', sebutan: p.sebutan || p.jabatan || '', unit: p.unit || '', nama: p.nama || '' };
+    var sebutan = v.sebutan;
+    var base = shiftBase(d.shift.nama);
+    var codes = d.rhk.map(function(r){ return r.kode; }).join(', ');
+    var tglH = tglLapor(d);
+    var h = '<section class="lap"><table class="pg"><thead><tr><td><div class="sp-top"></div></td></tr></thead>' +
+            '<tfoot><tr><td><div class="sp-bot"></div></td></tr></tfoot><tbody><tr><td>';
+
+    /* --- Kop surat (halaman pertama) --- */
+    var ki = lines(t.kopInstansi), ka = lines(t.kopAlamat);
+    h += '<div class="kop"><img src="' + LOGO + '" alt=""><div class="kt">';
+    ki.forEach(function(x, i){ h += '<div class="' + (i === 0 ? 'k1' : 'k2') + '">' + esc(x) + '</div>'; });
+    ka.forEach(function(x){ h += '<div class="ka">' + esc(x) + '</div>'; });
+    h += '</div></div>';
+
+    /* --- Judul --- */
+    h += '<table class="bd ttl"><tr><td class="c b t12">LAPORAN HARIAN REALISASI RENCANA HASIL KERJA (RHK)</td></tr>' +
+         '<tr><td class="c"><p class="b">' + esc(sebutan) + ' ' + esc(shiftTitle(d.shift)) + '</p>' +
+         '<p class="i">' + esc(tglH) + '</p>' +
+         '<p><b>Kode RHK:</b> ' + esc(codes) + '</p></td></tr></table>';
+    h += '<div class="sp"></div>';
+
+    /* --- Data pegawai --- */
+    h += '<table class="nb"><colgroup><col style="width:45.9mm"><col style="width:5.3mm"><col style="width:108.8mm"></colgroup>' +
+         '<tr><td colspan="3" class="b">DATA PEGAWAI</td></tr>';
+    [['Nama', p.nama], ['NIP', p.nip], ['Pangkat / Gol. Ruang', p.pangkat], ['Jabatan', p.jabatan], ['Unit Kerja', p.unit],
+     ['Periode Penilaian SKP', periodeSkpTxt(d.periodeSkp)], ['Periode Pelaporan', d.periodePelaporan], ['Tanggal Laporan', tglH]
+    ].forEach(function(r){
+      h += '<tr><td>' + r[0] + '</td><td class="c">:</td><td>' + esc(r[1] || '') + '</td></tr>';
+    });
+    h += '</table><div class="sp"></div>';
+
+    /* --- Rincian RHK --- */
+    h += '<table class="bd"><colgroup><col style="width:17.6mm"><col style="width:79.4mm"><col style="width:63mm"></colgroup>' +
+         '<tr><th colspan="3">Rincian RHK yang Dilaksanakan</th></tr>' +
+         '<tr><th>Kode</th><th>Nama RHK</th><th>Indikator</th></tr>';
+    d.rhk.forEach(function(r){
+      h += '<tr><td class="c">' + esc(r.kode) + '</td><td>' + html(r.nama) + '</td><td>' + html(r.indikator) + '</td></tr>';
+    });
+    h += '</table><div class="sp"></div>';
+
+    /* --- A. Pendahuluan --- */
+    h += '<p class="h">A. Pendahuluan</p>';
+    h += '<p class="sh">1. Umum</p><p class="st">' + html(fill(t.umum, v)) + '</p>';
+    h += '<p class="sh">2. Maksud dan Tujuan</p><p class="st">' + html(fill(t.maksud, v)) + '</p>';
+    h += '<p class="sh">3. Ruang Lingkup</p><p class="st">Pelaksanaan tugas ' + esc(v.jabatan) + ' ' + esc(shiftScope(d.shift)) + ' di ' + esc(v.unit) + '.</p>';
+    h += '<p class="sh">4. Dasar</p><p class="st">' + html(fill(t.dasar, v)) + '</p>';
+
+    /* --- B. Kegiatan --- */
+    h += '<p class="h">B. Kegiatan yang Dilaksanakan</p>';
+    h += '<p class="p0">Pada hari ' + esc(tglH) + ', seluruh kegiatan ' + esc(sebutan) + ' yang termasuk dalam realisasi RHK (' + esc(codes) + ') adalah sebagai berikut:</p>';
+    h += '<table class="bd"><colgroup><col style="width:8.8mm"><col style="width:24.7mm"><col style="width:105.3mm"><col style="width:21.2mm"></colgroup>' +
+         '<tr><th>No</th><th>Pukul</th><th>Uraian Kegiatan</th><th>Kode RHK</th></tr>';
+    d.kegiatan.forEach(function(k, i){
+      h += '<tr><td class="c">' + (i + 1) + '</td><td class="c">' + dot(k.jamMulai) + '–' + dot(k.jamSelesai) + '</td><td>' +
+           html(k.uraian) + '</td><td class="c">' + esc(k.rhkKode) + '</td></tr>';
+    });
+    h += '</table><div class="sp"></div>';
+
+    /* --- C. Hasil yang Dicapai (dirangkai dari uraian kegiatan) --- */
+    var uraian = d.kegiatan.map(function(k){ return lowerFirst(k.uraian); });
+    h += '<p class="h">C. Hasil yang Dicapai</p>';
+    h += '<p class="pi">Pada hari ' + esc(tglH) + ', seluruh rangkaian kegiatan shift ' + esc(base) +
+         ' telah terlaksana dengan tertib dan sesuai jadwal, yaitu: ' + esc(joinSerta(uraian)) + '.</p>';
+
+    /* --- D. Kesimpulan dan Saran (saran dirangkai dari saran tiap RHK yang dipakai) --- */
+    var saran = d.rhk.map(function(r){ return lowerFirst(r.saran); }).filter(Boolean);
+    h += '<p class="h">D. Kesimpulan dan Saran</p>';
+    h += '<p class="pi">Pelaksanaan tugas ' + esc(sebutan) + ' pada shift ' + esc(base) + ' berjalan lancar dan tertib (kode RHK terkait: ' + esc(codes) + ').' +
+         (saran.length ? ' Disarankan agar ' + esc(joinSerta(saran)) + '.' : '') + '</p>';
+
+    /* --- E. Penutup --- */
+    h += '<p class="h">E. Penutup</p><p class="pi">' + html(fill(t.penutup, v)) + '</p>';
+
+    /* --- F. Dokumentasi (halaman baru) --- */
+    var docs = d.dokumentasi;
+    h += '<p class="h' + (docs.length ? ' pgbreak' : '') + '">F. Dokumentasi</p>';
+    if (!docs.length) {
+      h += '<p class="pi">Tidak ada dokumentasi pada tanggal ini.</p>';
+    } else {
+      h += '<table class="bd foto"><colgroup><col style="width:50%"><col style="width:50%"></colgroup>';
+      for (var i = 0; i < docs.length; i += 2) {
+        var pair = docs.slice(i, i + 2);
+        h += '<tr>';
+        pair.forEach(function(f, j){
+          var n = i + j + 1, iid = 'img_' + imgQueue.length;
+          imgQueue.push({ id: iid, fileId: f.fileId });
+          h += '<td' + (pair.length === 1 ? ' colspan="2"' : '') + '><div class="fimg"><div id="' + iid + '" class="fph">memuat foto...</div></div>' +
+               '<div class="cap">Gambar ' + n + '.' + (f.keterangan ? ' ' + esc(f.keterangan) : '') + '</div></td>';
+        });
+        h += '</tr>';
+      }
+      h += '</table>';
+    }
+
+    /* --- Tanda tangan --- */
+    h += '<div class="ttd"><p>' + esc(p.kota || '') + (p.kota ? ', ' : '') + esc(tglPad(tglAkhir(d))) + '</p>' +
+         '<p>Yang Membuat Laporan,</p><div class="gap">' + (TTD ? '<img class="ttdimg" src="' + TTD + '" alt="">' : '') + '</div>' +
+         '<p><b><u>' + esc(p.namaGelar || p.nama || '') + '</u></b></p>' +
+         '<p>NIP. ' + esc(p.nip || '') + '</p></div>';
+
+    return h + '</td></tr></tbody></table></section>';
+  }
+
+  function render(r){
+    imgQueue = [];
+    var h = '';
+    r.days.forEach(function(d){ h += laporanHtml(d, r.profil, r.teks); });
+    $('out').innerHTML = h;
+    applyTtd(); fitPreview();
+    if (r.skipped && r.skipped.length) {
+      $('warn').innerHTML = 'Tanggal berikut dilewati karena belum lengkap:<br>' + r.skipped.map(function(s){
+        return '&bull; ' + esc(fmtTglHari(s.tanggal)) + ' (' + esc(s.alasan) + ')';
+      }).join('<br>');
+    }
+    loadImages(r.days.length);
+  }
+
+  /* ---------- Muat foto satu per satu ---------- */
+  function loadImages(nLap){
+    var total = imgQueue.length, n = 0, q = imgQueue.slice();
+    var done = function(){
+      $('prog').textContent = 'Siap dicetak: ' + nLap + ' laporan' + (total ? ', ' + total + ' foto dimuat.' : '.');
+      $('print').disabled = false;
+    };
+    if (!total) { done(); return; }
+    (function next(){
+      var it = q.shift();
+      if (!it) { done(); return; }
+      $('prog').innerHTML = '<span class="spin"></span>Memuat foto ' + (++n) + ' dari ' + total + '...';
+      gs('getImage', it.fileId, false).then(function(u){
+        var el = $(it.id);
+        if (el) { el.className = ''; el.innerHTML = u ? '<img src="' + u + '">' : '<div class="fph">foto tidak tersedia</div>'; }
+      }).catch(function(){ }).then(next);
+    })();
+  }
+</script>
+</body>
+</html>

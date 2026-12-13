@@ -1,0 +1,7 @@
+{
+  "name": "skp-harian",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SKP Harian: laporan kinerja harian. Frontend statis (GitHub Pages) + Google Apps Script sebagai API.",
+  "scripts": { "dev": "node dev/server.js" }
+}

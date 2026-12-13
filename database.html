@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Database - SKP Harian</title>
+  <meta name="theme-color" content="#1556CC">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SKP Harian">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="config.js"></script>
+  <script src="assets/app.js"></script>
+  <style>
+
+  </style>
+</head>
+<body>
+<header class="nav"><a class="brand" href="index.html"><img src="assets/icons/icon-192.png" alt="" width="32" height="32">SKP Harian</a><nav><a class="" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg><span>Dashboard</span></a><a class="" href="input.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span>SKP Harian</span></a><a class="" href="report.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg><span>Laporan</span></a><a class="on" href="database.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Database</span></a></nav><div class="tools"><button class="btn sec sm" id="btnInstall" type="button" hidden>Pasang aplikasi</button><button class="btn sec sm" id="btnLogout" type="button">Keluar</button></div></header>
+<main>
+  <div class="pagehead">
+    <div>
+      <h1>Database</h1>
+      <p class="sub">Profil pegawai, shift, periode, RHK, dan teks laporan.</p>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button data-tab="Profil" class="on">Profil Pegawai</button>
+    <button data-tab="Shift">Shift</button>
+    <button data-tab="PeriodeSKP">Periode SKP</button>
+    <button data-tab="RHK">RHK</button>
+    <button data-tab="PeriodePelaporan">Periode Pelaporan SKP</button>
+    <button data-tab="Teks">Teks Laporan</button>
+  </div>
+
+  <div id="content"><div class="card"><span class="spin"></span>Memuat data...</div></div>
+</main>
+
+<div class="modal-bg" id="mbg">
+  <div class="modal">
+    <h2 id="mtitle"></h2>
+    <div class="grid-form" id="mform"></div>
+    <div class="foot">
+      <button class="btn sec" id="mcancel">Batal</button>
+      <button class="btn" id="msave">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  var M = { shift: [], rhk: [], periodeSkp: [], periodePelaporan: [], profil: {}, teks: {} };
+  var tab = 'Profil';
+  var editing = null; // {table, id}
+
+  function periodeOpts(){ return M.periodeSkp.map(function(p){ return [p.id, p.nama]; }); }
+
+  var CFG = {
+    Shift: {
+      key: 'shift', title: 'Shift',
+      fields: [
+        { k: 'nama', l: 'Nama Shift', t: 'text' },
+        { k: 'jamMulai', l: 'Jam Mulai', t: 'time' },
+        { k: 'jamSelesai', l: 'Jam Selesai', t: 'time' }
+      ]
+    },
+    PeriodeSKP: {
+      key: 'periodeSkp', title: 'Periode SKP',
+      fields: [
+        { k: 'nama', l: 'Nama Periode SKP (mis. SKP Tahun 2026)', t: 'text', full: true },
+        { k: 'mulai', l: 'Tanggal Mulai', t: 'date' },
+        { k: 'selesai', l: 'Tanggal Selesai', t: 'date' }
+      ]
+    },
+    RHK: {
+      key: 'rhk', title: 'RHK',
+      fields: [
+        { k: 'kode', l: 'Kode RHK (otomatis)', t: 'readonly' },
+        { k: 'nama', l: 'Rencana Hasil Kerja (RHK)', t: 'textarea', full: true },
+        { k: 'indikator', l: 'Indikator (tampil di tabel Rincian RHK pada laporan)', t: 'textarea', full: true },
+        { k: 'saran', l: 'Saran (kalimat lanjutan setelah "Disarankan agar ...", tanpa titik di akhir)', t: 'textarea', full: true }
+      ]
+    },
+    PeriodePelaporan: {
+      key: 'periodePelaporan', title: 'Periode Pelaporan SKP',
+      fields: [
+        { k: 'nama', l: 'Nama Periode Pelaporan (mis. Laporan Bulan November 2026)', t: 'text', full: true },
+        { k: 'periodeSkpId', l: 'Periode SKP', t: 'select', opts: periodeOpts, full: true },
+        { k: 'mulai', l: 'Tanggal Mulai', t: 'date' },
+        { k: 'selesai', l: 'Tanggal Selesai', t: 'date' }
+      ]
+    }
+  };
+
+  var PROFIL_FIELDS = [
+    ['nama', 'Nama Pegawai (tanpa gelar)'],
+    ['namaGelar', 'Nama + Gelar (untuk tanda tangan)'],
+    ['nip', 'NIP'],
+    ['pangkat', 'Pangkat / Gol. Ruang'],
+    ['jabatan', 'Jabatan (lengkap)'],
+    ['sebutan', 'Sebutan Jabatan Singkat (mis. Wali Asrama)'],
+    ['unit', 'Unit Kerja'],
+    ['kota', 'Kota (untuk tanda tangan)']
+  ];
+
+  var TEKS_FIELDS = [
+    ['kopInstansi', 'Kop Surat - Nama Instansi', 4, 'Satu baris per baris kop. Baris pertama tampil lebih besar.'],
+    ['kopAlamat', 'Kop Surat - Alamat / Kontak', 3, 'Satu baris per baris alamat.'],
+    ['umum', 'A.1 Umum', 5, ''],
+    ['maksud', 'A.2 Maksud dan Tujuan', 4, ''],
+    ['dasar', 'A.4 Dasar', 5, ''],
+    ['penutup', 'E. Penutup', 3, '']
+  ];
+
+  function cellValue(f, v){
+    if (f.t === 'select') {
+      var o = f.opts().filter(function(x){ return x[0] === v; })[0];
+      return o ? esc(o[1]) : '<span class="muted">-</span>';
+    }
+    if (f.t === 'date') return esc(fmtTgl(v));
+    return esc(v).replace(/\n/g, '<br>');
+  }
+
+  function renderTab(){
+    var c = $('content');
+    if (tab === 'Profil') {
+      var h = '<div class="card"><h2>Profil Pegawai</h2><p class="muted" style="margin-top:0">Data ini dipakai pada Laporan.</p><div class="grid-form">';
+      PROFIL_FIELDS.forEach(function(f){
+        h += '<div><label>' + f[1] + '</label><input id="pf_' + f[0] + '" value="' + esc(M.profil[f[0]] || '') + '"></div>';
+      });
+      h += '</div><div style="margin-top:14px"><button class="btn" id="saveProfil">Simpan Profil</button></div></div>';
+      h = h.replace('Data ini dipakai pada Laporan.', 'Data ini dipakai pada Laporan Harian. "Sebutan Jabatan Singkat" muncul pada judul laporan (mis. <i>Wali Asrama Shift Pagi</i>).');
+      h += '<div class="card" style="margin-top:16px"><h2>Tanda tangan</h2>' +
+           '<p class="muted" style="margin:-6px 0 12px">Dipakai di laporan. Disimpan di Google Drive Anda, bukan di GitHub.</p>' +
+           '<div class="ttdbox" id="ttdBox">Memuat…</div>' +
+           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
+           '<button class="btn sec" id="ttdUp" type="button">Unggah tanda tangan</button>' +
+           '<button class="btn sec" id="ttdDel" type="button" hidden>Hapus</button>' +
+           '<input type="file" id="ttdFile" accept="image/png,image/jpeg" hidden></div></div>';
+      c.innerHTML = h;
+      initTtd();
+      $('saveProfil').onclick = function(){
+        var o = {};
+        PROFIL_FIELDS.forEach(function(f){ o[f[0]] = $('pf_' + f[0]).value; });
+        this.disabled = true;
+        var b = this;
+        gs('saveProfil', o).then(function(p){ M.profil = p; toast('Profil tersimpan'); })
+          .catch(function(e){ toast(errMsg(e), true); })
+          .then(function(){ b.disabled = false; });
+      };
+      return;
+    }
+    if (tab === 'Teks') {
+      var ht = '<div class="card"><h2>Teks Laporan</h2><p class="muted" style="margin-top:0">Teks tetap pada Laporan Harian. ' +
+        'Variabel yang bisa dipakai: <code>{jabatan}</code> <code>{sebutan}</code> <code>{unit}</code> <code>{nama}</code> ' +
+        '(diambil otomatis dari Profil Pegawai).</p><div class="grid-form">';
+      TEKS_FIELDS.forEach(function(f){
+        ht += '<div class="full"><label>' + f[1] + (f[3] ? ' <span style="font-weight:400">- ' + f[3] + '</span>' : '') + '</label>' +
+              '<textarea id="tk_' + f[0] + '" rows="' + f[2] + '">' + esc(M.teks[f[0]] || '') + '</textarea></div>';
+      });
+      ht += '</div><div style="margin-top:14px"><button class="btn" id="saveTeks">Simpan Teks Laporan</button></div></div>';
+      c.innerHTML = ht;
+      $('saveTeks').onclick = function(){
+        var o = {};
+        TEKS_FIELDS.forEach(function(f){ o[f[0]] = $('tk_' + f[0]).value; });
+        var b = this; b.disabled = true;
+        gs('saveTeks', o).then(function(t){ M.teks = t; toast('Teks laporan tersimpan'); })
+          .catch(function(e){ toast(errMsg(e), true); })
+          .then(function(){ b.disabled = false; });
+      };
+      return;
+    }
+    var cfg = CFG[tab];
+    var rows = M[cfg.key];
+    var h2 = '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px"><h2 style="margin:0">' +
+             cfg.title + '</h2><button class="btn" data-act="add">Tambah</button></div>';
+    if (!rows.length) {
+      h2 += '<div class="empty">Belum ada data. Pilih Tambah untuk membuat yang pertama.</div>';
+    } else {
+      h2 += '<div class="tbl-wrap"><table class="dt"><thead><tr>';
+      cfg.fields.forEach(function(f){ h2 += '<th>' + f.l.replace(/\s*\(.*\)/, '') + '</th>'; });
+      h2 += '<th></th></tr></thead><tbody>';
+      rows.forEach(function(r){
+        h2 += '<tr>';
+        cfg.fields.forEach(function(f){ h2 += '<td data-label="' + esc(f.l.replace(/\s*\(.*\)/, '')) + '">' + cellValue(f, r[f.k]) + '</td>'; });
+        h2 += '<td class="act"><button class="btn sec sm" data-act="edit" data-id="' + r.id + '">Ubah</button> ' +
+              '<button class="btn del sm" data-act="del" data-id="' + r.id + '">Hapus</button></td></tr>';
+      });
+      h2 += '</tbody></table></div>';
+    }
+    h2 += '</div>';
+    c.innerHTML = h2;
+  }
+
+  function openModal(table, id){
+    var cfg = CFG[table];
+    editing = { table: table, id: id || '' };
+    var rec = id ? M[cfg.key].filter(function(r){ return r.id === id; })[0] : {};
+    $('mtitle').textContent = (id ? 'Ubah ' : 'Tambah ') + cfg.title;
+    var h = '';
+    cfg.fields.forEach(function(f){
+      var v = rec[f.k] || '';
+      h += '<div' + (f.full ? ' class="full"' : '') + '><label>' + f.l + '</label>';
+      if (f.t === 'select') {
+        h += '<select id="mf_' + f.k + '"><option value="">-- pilih --</option>';
+        f.opts().forEach(function(o){ h += '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; });
+        h += '</select>';
+      } else if (f.t === 'readonly') {
+        h += '<input id="mf_' + f.k + '" value="' + esc(v || 'Dibuat otomatis saat disimpan') + '" disabled>';
+      } else if (f.t === 'textarea') {
+        h += '<textarea id="mf_' + f.k + '">' + esc(v) + '</textarea>';
+      } else {
+        h += '<input id="mf_' + f.k + '" type="' + f.t + '" value="' + esc(v) + '">';
+      }
+      h += '</div>';
+    });
+    $('mform').innerHTML = h;
+    $('mbg').classList.add('show');
+  }
+
+  function closeModal(){ $('mbg').classList.remove('show'); editing = null; }
+
+  $('mcancel').onclick = closeModal;
+  $('msave').onclick = function(){
+    if (!editing) return;
+    var cfg = CFG[editing.table];
+    var o = { id: editing.id };
+    cfg.fields.forEach(function(f){ if (f.t !== 'readonly') o[f.k] = $('mf_' + f.k).value; });
+    var b = this; b.disabled = true;
+    gs('saveMaster', editing.table, o).then(function(m){
+      M = m; closeModal(); renderTab(); toast('Tersimpan');
+    }).catch(function(e){ toast(errMsg(e), true); })
+      .then(function(){ b.disabled = false; });
+  };
+
+  $('content').addEventListener('click', function(ev){
+    var t = ev.target.closest('[data-act]');
+    if (!t) return;
+    var act = t.getAttribute('data-act'), id = t.getAttribute('data-id');
+    if (act === 'add') openModal(tab, '');
+    else if (act === 'edit') openModal(tab, id);
+    else if (act === 'del') {
+      if (!confirm('Hapus data ini?')) return;
+      gs('deleteMaster', tab, id).then(function(m){ M = m; renderTab(); toast('Dihapus'); })
+        .catch(function(e){ toast(errMsg(e), true); });
+    }
+  });
+
+  $('tabs').addEventListener('click', function(ev){
+    var b = ev.target.closest('button[data-tab]');
+    if (!b) return;
+    tab = b.getAttribute('data-tab');
+    Array.prototype.forEach.call($('tabs').children, function(x){ x.classList.toggle('on', x === b); });
+    renderTab();
+  });
+
+  gs('getMasters').then(function(m){ M = m; renderTab(); })
+    .catch(function(e){ toast(errMsg(e), true); $('content').innerHTML = ''; });
+
+  function showTtd(u){
+    $('ttdBox').innerHTML = u ? '<img alt="Tanda tangan" src="' + u + '">' : 'Belum ada tanda tangan';
+    $('ttdDel').hidden = !u;
+  }
+  function initTtd(){
+    gs('getTtd').then(function(u){ showTtd(u); }).catch(function(e){ $('ttdBox').textContent = errMsg(e); });
+    $('ttdUp').onclick = function(){ $('ttdFile').click(); };
+    $('ttdFile').onchange = function(){
+      var f = this.files[0]; this.value = '';
+      if (!f) return;
+      prepSignature(f).then(function(b64){
+        return gs('saveTtd', {mime:'image/png', data:b64}).then(function(){ return gs('getTtd'); });
+      }).then(function(u){ showTtd(u); toast('Tanda tangan tersimpan'); })
+        .catch(function(e){ toast(errMsg(e)); });
+    };
+    $('ttdDel').onclick = function(){
+      if (!confirm('Hapus tanda tangan?')) return;
+      gs('saveTtd', null).then(function(){ showTtd(''); toast('Tanda tangan dihapus'); }).catch(function(e){ toast(errMsg(e)); });
+    };
+  }
+  // Putihkan latar -> transparan, potong tepi, keluarkan PNG base64
+  function prepSignature(file){
+    return new Promise(function(res, rej){
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function(){
+        URL.revokeObjectURL(url);
+        var sc = Math.min(1, 700 / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * sc)), h = Math.max(1, Math.round(img.height * sc));
+        var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, w, h);
+        var d = cx.getImageData(0, 0, w, h), px = d.data, x0 = w, y0 = h, x1 = -1, y1 = -1;
+        for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+          var i = (y * w + x) * 4, m = Math.min(px[i], px[i+1], px[i+2]);
+          if (m > 200) px[i+3] = m >= 240 ? 0 : Math.round(px[i+3] * (240 - m) / 40);
+          if (px[i+3] > 30) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        }
+        if (x1 < 0) return rej(new Error('Tanda tangan tidak terdeteksi. Gunakan tinta gelap di latar terang.'));
+        cx.putImageData(d, 0, 0);
+        x0 = Math.max(0, x0 - 4); y0 = Math.max(0, y0 - 4); x1 = Math.min(w - 1, x1 + 4); y1 = Math.min(h - 1, y1 + 4);
+        var o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+        o.getContext('2d').drawImage(cv, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+        res(o.toDataURL('image/png').split(',')[1]);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('Gambar tidak dapat dibaca')); };
+      img.src = url;
+    });
+  }
+</script>
+</body>
+</html>
