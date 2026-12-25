@@ -362,7 +362,7 @@
     $('out').innerHTML = h;
     applyTtd(); fitPreview();
     if (r.skipped && r.skipped.length) {
-      $('warn').innerHTML = 'Tanggal berikut dilewati karena belum lengkap:<br>' + r.skipped.map(function(s){
+      $('warn').innerHTML = 'Tanggal berikut tidak dimasukkan ke laporan:<br>' + r.skipped.map(function(s){
         return '&bull; ' + esc(fmtTglHari(s.tanggal)) + ' (' + esc(s.alasan) + ')';
       }).join('<br>');
     }

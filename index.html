@@ -62,6 +62,7 @@
     .cell.missing{background:var(--bad-t);border-color:#F2C5C0}
     .cell.missing .d{color:var(--bad)}
     .cell.missing .m{color:var(--bad)}
+    .cell.libur .m{font-weight:700}
     .cell.today{box-shadow:inset 0 0 0 2px var(--gold)}
     .cell.blank{border:none;background:none;pointer-events:none;min-height:0}
 
@@ -81,6 +82,7 @@
       .cell .d em{display:none}
       .cell .d{font-size:14.5px}
       .cell .m{display:none}
+      .cell.libur .m{display:block;font-size:10px;line-height:1;font-weight:800;letter-spacing:.01em}
       .cell.has-doc::after{content:"";position:absolute;right:7px;top:7px;width:6px;height:6px;border-radius:50%;background:var(--pine)}
       .cell{position:relative}
       .monthbar{width:100%}
@@ -139,6 +141,7 @@
          '<div class="fact"><b>' + s.totalKegiatan + '</b><span>kegiatan</span></div>' +
          '<div class="fact"><b>' + s.totalDokumentasi + '</b><span>foto dokumentasi</span></div>' +
          '<div class="fact' + (s.belum.length ? ' warn' : '') + '"><b>' + s.belum.length + '</b><span>belum diisi</span></div>' +
+         (s.libur ? '<div class="fact"><b>' + s.libur + '</b><span>libur</span></div>' : '') +
          '</div></div>';
 
     // satu batang = satu hari
@@ -146,7 +149,7 @@
     r.days.forEach(function(d){
       var cls = d.terisi ? 'f' : (d.tanggal <= r.today ? 'm' : '');
       if (d.tanggal === r.today) cls += ' t';
-      h += '<a role="listitem" class="' + cls + '" href="input.html?tanggal=' + d.tanggal + '" title="' + esc(fmtTglHari(d.tanggal)) + (d.terisi ? ': ' + d.kegiatan + ' kegiatan' : ': belum diisi') + '"></a>';
+      h += '<a role="listitem" class="' + cls + '" href="input.html?tanggal=' + d.tanggal + '" title="' + esc(fmtTglHari(d.tanggal)) + (d.terisi ? ': ' + d.kegiatan + ' kegiatan' : (d.libur ? ': libur' : ': belum diisi')) + '"></a>';
     });
     h += '</div><div class="tally-axis"><span>1</span><span>' + r.days.length + '</span></div>';
     h += '<div class="legend"><span><i style="background:#46C985"></i>Sudah diisi</span>' +
@@ -161,14 +164,16 @@
     for (var i = 0; i < off; i++) h += '<div class="cell blank"></div>';
     r.days.forEach(function(d){
       var cls = 'cell';
+      if (d.libur) cls += ' libur';
       if (d.terisi) cls += ' filled'; else if (d.tanggal <= r.today) cls += ' missing'; else cls += ' future';
       if (d.tanggal === r.today) cls += ' today';
       if (d.dokumentasi) cls += ' has-doc';
       var meta = '';
       if (d.terisi) meta = '<b>' + d.kegiatan + '</b> kegiatan' + (d.dokumentasi ? '<br><b>' + d.dokumentasi + '</b> foto' : '');
+      else if (d.libur) meta = 'Libur';
       else if (d.tanggal <= r.today) meta = 'Belum diisi';
       h += '<a class="' + cls + '" href="input.html?tanggal=' + d.tanggal + '">' +
-           '<div class="d">' + d.d + (d.shift ? '<em>' + esc(d.shift) + '</em>' : '') + '</div><div class="m">' + meta + '</div></a>';
+           '<div class="d">' + d.d + (d.shift && !d.libur ? '<em>' + esc(d.shift) + '</em>' : '') + '</div><div class="m">' + meta + '</div></a>';
     });
     h += '</div></section>';
 

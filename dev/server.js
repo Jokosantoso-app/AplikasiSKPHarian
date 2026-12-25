@@ -38,7 +38,7 @@ function seed() {
   c('saveProfil', { nama: 'JOKO SANTOSO', namaGelar: 'JOKO SANTOSO, S.Ak.', nip: '199907172026211047', pangkat: 'Penata Muda / IX',
     jabatan: 'Penata Layanan Operasional (Wali Asrama)', sebutan: 'Wali Asrama', unit: 'Sekolah Rakyat Terintegrasi 1 Kabupaten Jombang', kota: 'Jombang' });
   const sh = {};
-  [['Pagi', '07:00', '15:00'], ['Sore', '15:00', '22:00'], ['Malam', '22:00', '06:00']].forEach(([n, a, b]) => {
+  [['Pagi', '07:00', '15:00'], ['Sore', '15:00', '22:00'], ['Malam', '22:00', '06:00'], ['Libur', '', '']].forEach(([n, a, b]) => {
     const m = c('saveMaster', 'Shift', { nama: n, jamMulai: a, jamSelesai: b }); sh[n] = m.shift.find((x) => x.nama === n).id;
   });
   const y = new Date().getFullYear();
@@ -55,8 +55,9 @@ function seed() {
   const today = new Date();
   for (let d = 6; d >= 0; d--) {
     const dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() - d);
-    if (dt.getMonth() !== today.getMonth() || (d === 3)) continue; // satu hari dibiarkan kosong
     const t = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+    if (dt.getMonth() !== today.getMonth() || d === 4) continue; // satu hari dibiarkan kosong
+    if (d === 3) { c('saveShiftHari', t, sh.Libur); continue; } // satu hari libur
     const night = d === 1;
     c('saveShiftHari', t, night ? sh.Malam : sh.Pagi);
     const rows = night

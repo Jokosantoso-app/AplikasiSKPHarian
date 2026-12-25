@@ -18,38 +18,67 @@
   <script src="config.js"></script>
   <script src="assets/app.js"></script>
   <style>
-    .sumrow{display:flex;gap:10px 34px;flex-wrap:wrap}
-    .sumrow b{display:block;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.02em;color:var(--pine)}
-    .sumrow span{font-size:13px;color:var(--ink-3);font-weight:500}
-    .filter{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
-    .filter>div{min-width:0}
-    .filter .f1{flex:1 1 240px}
-    .filter .f2{flex:0 1 200px}
-    .rlist{display:grid;gap:12px}
-    .rcard{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-box);padding:16px 18px;box-shadow:var(--sh-1);transition:border-color .15s,box-shadow .15s,transform .15s}
-    .rcard:hover{border-color:var(--pine);box-shadow:0 10px 26px -14px rgba(21,86,204,.5)}
-    .rcard:active{transform:translateY(1px)}
-    .rcard .top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
-    .rcard .info{min-width:0;flex:1}
-    .rcard .nm{font-weight:700;font-size:15.5px;line-height:1.4;margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-    .rcard .ind{font-size:13px;color:var(--ink-3);margin:4px 0 0;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-    .rcard .cnt{flex:none;text-align:right;min-width:78px}
-    .rcard .cnt b{display:block;font-size:38px;line-height:1;font-weight:800;letter-spacing:-.04em;color:var(--pine)}
-    .rcard .cnt span{font-size:12.5px;color:var(--ink-3);font-weight:600}
-    .rcard.zero .cnt b{color:var(--ink-3)}
-    .bar{height:7px;border-radius:99px;background:var(--line-2);margin-top:14px;overflow:hidden}
-    .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--pine),#4C93FF)}
-    .rcard .meta{display:flex;justify-content:space-between;gap:10px;margin-top:9px;font-size:12.5px;color:var(--ink-3)}
-    .rcard .go{color:var(--pine);font-weight:700}
-    .rcard.zero .go{color:var(--ink-3);font-weight:600}
+    .bar-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .bar-tools select{width:auto;min-width:190px}
+    .bar-tools input[type=month]{width:180px;font-weight:700}
+    .bar-tools .btn.ic{padding:0;width:44px}
+
+    .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-box);box-shadow:var(--sh-1);overflow:hidden}
+    .sumbar{display:flex;gap:8px 36px;flex-wrap:wrap;align-items:baseline;padding:18px 22px;border-bottom:1px solid var(--line)}
+    .sumbar div{display:flex;align-items:baseline;gap:8px}
+    .sumbar b{font-size:24px;line-height:1;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+    .sumbar span{font-size:13.5px;color:var(--ink-3)}
+    .sumbar .periode{margin-left:auto;font-size:13.5px;color:var(--ink-2);font-weight:600}
+
+    .rhead,.rrow{display:grid;grid-template-columns:88px minmax(0,1fr) 96px 72px 150px 24px;gap:0 16px;align-items:center;padding:0 22px}
+    .rhead{height:42px;font-size:12.5px;font-weight:700;color:var(--ink-3);background:var(--paper);border-bottom:1px solid var(--line)}
+    .rhead .n,.rrow .n{text-align:right}
+    .rrow{width:100%;min-height:74px;padding-top:14px;padding-bottom:14px;text-align:left;font:inherit;color:inherit;background:none;border:none;border-bottom:1px solid var(--line-2);cursor:pointer}
+    .rrow:last-child{border-bottom:none}
+    .rrow:hover{background:#F5F8FF}
+    .rrow:focus-visible{outline-offset:-2px}
+    .rrow .kd{font-weight:800;font-size:13.5px;color:var(--pine);font-variant-numeric:tabular-nums}
+    .rrow .tx{min-width:0}
+    .rrow .nm{font-weight:600;font-size:14.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .rrow .ind{font-size:12.5px;color:var(--ink-3);margin-top:2px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+    .rrow .n{font-weight:800;font-size:20px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    .rrow .h{text-align:right;font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+    .rrow .t{font-size:13.5px;color:var(--ink-2)}
+    .rrow .ch{width:18px;height:18px;fill:none;stroke:var(--ink-3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .rrow:hover .ch{stroke:var(--pine)}
+    .rrow.zero .n,.rrow.zero .h,.rrow.zero .t{color:var(--ink-3);font-weight:500}
+    .rrow .lb{display:none}
+    .total{display:grid;grid-template-columns:88px minmax(0,1fr) 96px 72px 150px 24px;gap:0 16px;align-items:center;padding:14px 22px;background:var(--paper);border-top:1px solid var(--line);font-weight:700;font-size:14px}
+    .total .n{text-align:right;font-weight:800;font-size:20px;letter-spacing:-.02em}
+    .foot-note{padding:12px 22px;font-size:13px;color:var(--ink-3);border-top:1px solid var(--line-2)}
+
+    @media (max-width:767px){
+      .bar-tools{width:100%}
+      .bar-tools select{flex:1 1 100%;min-width:0;width:100%}
+      .bar-tools input[type=month]{flex:1;width:auto;min-width:0;font-size:14px;padding-right:8px}
+      .bar-tools .btn.ic{width:40px;flex:none}
+      .sumbar{padding:16px 16px;gap:6px 24px}
+      .sumbar .periode{margin-left:0;width:100%}
+      .rhead{display:none}
+      .rrow{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"kd . n" "tx tx tx" "mt mt mt";gap:6px 12px;padding:14px 16px}
+      .rrow .kd{grid-area:kd}
+      .rrow .n{grid-area:n;font-size:24px;line-height:1}
+      .rrow .tx{grid-area:tx}
+      .rrow .h,.rrow .t,.rrow .ch{display:none}
+      .rrow .mt{grid-area:mt;display:block;font-size:12.5px;color:var(--ink-3)}
+      .total{grid-template-columns:1fr auto;padding:14px 16px}
+      .total .x{display:none}
+      .foot-note{padding:12px 16px}
+    }
+    @media (min-width:768px){ .rrow .mt{display:none} }
 
     .modal.wide{max-width:660px}
     .mhead{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:6px}
     .mhead h2{margin:8px 0 0;font-size:18px;line-height:1.4}
     .mx{flex:none;width:40px;height:40px;border:1px solid var(--line);background:var(--surface);border-radius:10px;cursor:pointer;font-size:22px;line-height:1;color:var(--ink-2)}
     .mx:hover{background:var(--paper)}
-    .mstat{display:flex;gap:8px 22px;flex-wrap:wrap;margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:var(--pine-t);font-size:13.5px;color:var(--ink-2)}
-    .mstat b{color:var(--pine);font-size:16px;font-weight:800}
+    .mstat{display:flex;gap:8px 22px;flex-wrap:wrap;margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:var(--paper);border:1px solid var(--line-2);font-size:13.5px;color:var(--ink-2)}
+    .mstat b{color:var(--ink);font-size:16px;font-weight:800}
     .dg{margin-top:18px}
     .dg-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:7px;border-bottom:1px solid var(--line)}
     .dg-h a{font-weight:700;font-size:14px;color:var(--ink);text-decoration:none}
@@ -59,11 +88,7 @@
     .ki .j{font-weight:800;font-size:13.5px;color:var(--pine);font-variant-numeric:tabular-nums;line-height:1.45}
     .ki .j small{display:block;font-weight:600;color:var(--ink-3);font-size:12.5px}
     .ki p{margin:0;overflow-wrap:anywhere}
-    @media (max-width:640px){
-      .rcard{padding:14px 15px}
-      .rcard .cnt b{font-size:32px}
-      .ki{grid-template-columns:78px minmax(0,1fr);gap:10px}
-    }
+    @media (max-width:640px){ .ki{grid-template-columns:78px minmax(0,1fr);gap:10px} }
   </style>
 </head>
 <body>
@@ -72,25 +97,19 @@
   <div class="pagehead">
     <div>
       <h1>Rekap RHK</h1>
-      <p class="sub">Jumlah kegiatan pada setiap RHK. Ketuk satu RHK untuk melihat rincian kegiatannya.</p>
+      <p class="sub">Jumlah kegiatan pada setiap RHK. Pilih satu RHK untuk melihat rinciannya.</p>
+    </div>
+    <div class="bar-tools">
+      <select id="rentang" aria-label="Rentang rekap"><option value="bulan">Per bulan</option><option value="semua">Semua waktu</option></select>
+      <span class="bar-tools" id="bulanTools" style="display:contents">
+        <button class="btn sec ic" id="prev" type="button" aria-label="Bulan sebelumnya"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <input type="month" id="bulan" aria-label="Bulan">
+        <button class="btn sec ic" id="next" type="button" aria-label="Bulan berikutnya"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      </span>
     </div>
   </div>
 
-  <section class="card">
-    <div class="filter">
-      <div class="f1">
-        <label for="rentang">Rentang</label>
-        <select id="rentang"><option value="semua">Semua waktu</option><option value="bulan">Per bulan</option></select>
-      </div>
-      <div class="f2" id="bulanWrap" hidden>
-        <label for="bulan">Bulan</label>
-        <input type="month" id="bulan">
-      </div>
-    </div>
-    <p class="hint" id="rentangInfo"></p>
-  </section>
-
-  <div id="body"><div class="card"><span class="spin"></span>Memuat data...</div></div>
+  <div id="body"><div class="panel" style="padding:20px"><span class="spin"></span>Memuat data...</div></div>
 </main>
 
 <div class="modal-bg" id="mbg" aria-hidden="true">
@@ -107,60 +126,62 @@
 </div>
 
 <script>
-  var ym = (function(){ var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1); })();
-  var PP = [];          // periode pelaporan
-  var DATA = null;      // hasil terakhir
-  var lastFocus = null;
+  var ym = (function(){ var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1); })();  // default: bulan berjalan
+  var PP = [];
+  var DATA = null, lastFocus = null;
+  var CHEV = '<svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
   function jam(s){ return String(s || '').replace(':', '.'); }
   function rentang(){
     var v = $('rentang').value;
-    if (v === 'semua') return { awal: '', akhir: '', label: 'Semua kegiatan yang pernah dicatat' };
+    if (v === 'semua') return { awal: '', akhir: '', label: 'Semua waktu' };
     if (v === 'bulan') {
       var y = +ym.slice(0, 4), m = +ym.slice(5, 7), last = new Date(y, m, 0).getDate();
-      return { awal: ym + '-01', akhir: ym + '-' + pad(last), label: 'Kegiatan pada ' + BULAN[m - 1] + ' ' + y };
+      return { awal: ym + '-01', akhir: ym + '-' + pad(last), label: BULAN[m - 1] + ' ' + y };
     }
     var p = PP.filter(function(x){ return 'pp:' + x.id === v; })[0];
-    return p ? { awal: p.mulai, akhir: p.selesai, label: p.nama + ': ' + fmtTgl(p.mulai) + ' s.d. ' + fmtTgl(p.selesai) }
-             : { awal: '', akhir: '', label: '' };
+    return p ? { awal: p.mulai, akhir: p.selesai, label: fmtTgl(p.mulai) + ' s.d. ' + fmtTgl(p.selesai) } : { awal: '', akhir: '', label: '' };
+  }
+  function shiftMonth(n){
+    var d = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1);
+    ym = d.getFullYear() + '-' + pad(d.getMonth() + 1); load();
   }
 
   function load(){
-    $('bulanWrap').hidden = $('rentang').value !== 'bulan';
+    var isBulan = $('rentang').value === 'bulan';
+    $('bulanTools').style.display = isBulan ? 'contents' : 'none';
     $('bulan').value = ym;
     var r = rentang();
-    $('rentangInfo').textContent = r.label;
-    $('body').innerHTML = '<div class="card"><span class="spin"></span>Memuat data...</div>';
-    gs('getRekapRhk', r.awal, r.akhir).then(function(d){ DATA = d; render(d); })
+    $('body').innerHTML = '<div class="panel" style="padding:20px"><span class="spin"></span>Memuat data...</div>';
+    gs('getRekapRhk', r.awal, r.akhir).then(function(d){ d._label = r.label; DATA = d; render(d); })
       .catch(function(e){ toast(errMsg(e), true); $('body').innerHTML = ''; });
   }
 
   function render(d){
-    var list = d.rhk, max = 0, terpakai = 0;
-    list.forEach(function(r){ if (r.jumlah > max) max = r.jumlah; if (r.jumlah) terpakai++; });
-    var h = '<section class="card"><div class="sumrow">' +
-      '<div><b>' + d.total + '</b><span>total kegiatan</span></div>' +
-      '<div><b>' + terpakai + '<small style="font-size:15px;font-weight:600;color:var(--ink-3)"> / ' + list.length + '</small></b><span>RHK yang sudah ada kegiatannya</span></div>' +
-      '<div><b' + (list.length - terpakai ? ' style="color:var(--bad)"' : '') + '>' + (list.length - terpakai) + '</b><span>RHK belum ada kegiatan</span></div>' +
-      '</div></section>';
+    var list = d.rhk, terpakai = 0, hariSemua = 0;
+    list.forEach(function(r){ if (r.jumlah) terpakai++; });
+    var h = '<div class="panel"><div class="sumbar">' +
+      '<div><b>' + d.total + '</b><span>kegiatan</span></div>' +
+      '<div><b>' + terpakai + ' / ' + list.length + '</b><span>RHK terisi</span></div>' +
+      '<div class="periode">' + esc(d._label) + '</div></div>';
     if (!list.length) {
-      h += '<div class="empty">Belum ada RHK. Tambahkan di menu Database &gt; RHK.</div>';
+      h += '<div class="empty" style="margin:18px;border-style:dashed">Belum ada RHK. Tambahkan di menu Database &gt; RHK.</div>';
     } else {
-      h += '<div class="rlist">';
+      h += '<div class="rhead" aria-hidden="true"><span>Kode</span><span>Rencana Hasil Kerja</span><span class="n">Kegiatan</span><span class="n">Hari</span><span>Terakhir</span><span></span></div>';
       list.forEach(function(r, i){
-        var pct = max ? Math.max(r.jumlah ? 4 : 0, Math.round(r.jumlah / max * 100)) : 0;
-        h += '<button type="button" class="rcard' + (r.jumlah ? '' : ' zero') + '" data-i="' + i + '" aria-haspopup="dialog">' +
-          '<div class="top"><div class="info"><span class="pill">' + esc(r.kode || 'RHK') + '</span>' +
-          '<p class="nm">' + esc(r.nama) + '</p>' + (r.indikator ? '<p class="ind">' + esc(r.indikator) + '</p>' : '') + '</div>' +
-          '<div class="cnt"><b>' + r.jumlah + '</b><span>kegiatan</span></div></div>' +
-          '<div class="bar" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' +
-          '<div class="meta"><span>' + (r.jumlah ? 'di ' + r.hari + ' hari, terakhir ' + fmtTgl(r.terakhir) : 'Belum ada kegiatan') + '</span>' +
-          '<span class="go">Lihat rincian</span></div></button>';
+        var meta = r.jumlah ? r.jumlah + ' kegiatan di ' + r.hari + ' hari, terakhir ' + fmtTgl(r.terakhir) : 'Belum ada kegiatan';
+        h += '<button type="button" class="rrow' + (r.jumlah ? '' : ' zero') + '" data-i="' + i + '" aria-haspopup="dialog" aria-label="' + esc((r.kode || 'RHK') + ': ' + r.jumlah + ' kegiatan. Lihat rincian') + '">' +
+          '<span class="kd">' + esc(r.kode || 'RHK') + '</span>' +
+          '<span class="tx"><div class="nm">' + esc(r.nama) + '</div>' + (r.indikator ? '<div class="ind">' + esc(r.indikator) + '</div>' : '') + '</span>' +
+          '<span class="n">' + r.jumlah + '</span>' +
+          '<span class="h">' + (r.jumlah ? r.hari : '-') + '</span>' +
+          '<span class="t">' + (r.jumlah ? esc(fmtTgl(r.terakhir)) : 'Belum ada') + '</span>' + CHEV +
+          '<span class="mt">' + esc(meta) + '</span></button>';
       });
-      h += '</div>';
+      h += '<div class="total"><span class="x"></span><span>Total</span><span class="n">' + d.total + '</span><span class="x"></span><span class="x"></span><span class="x"></span></div>';
     }
-    if (d.tanpaRhk) h += '<p class="hint" style="margin-top:14px">' + d.tanpaRhk + ' kegiatan terkait RHK yang sudah dihapus dan tidak dihitung di atas.</p>';
-    $('body').innerHTML = h;
+    if (d.tanpaRhk) h += '<div class="foot-note">' + d.tanpaRhk + ' kegiatan terkait RHK yang sudah dihapus tidak dihitung di atas.</div>';
+    $('body').innerHTML = h + '</div>';
   }
 
   function openDetail(i, btn){
@@ -171,14 +192,14 @@
     $('mind').textContent = r.indikator ? 'Indikator: ' + r.indikator : '';
     $('mind').hidden = !r.indikator;
     $('mstat').innerHTML = '<span><b>' + r.jumlah + '</b> kegiatan</span><span><b>' + r.hari + '</b> hari</span>' +
-      (r.jumlah ? '<span>' + fmtTgl(r.pertama) + (r.pertama !== r.terakhir ? ' s.d. ' + fmtTgl(r.terakhir) : '') + '</span>' : '');
+      (r.jumlah ? '<span>' + fmtTgl(r.pertama) + (r.pertama !== r.terakhir ? ' s.d. ' + fmtTgl(r.terakhir) : '') + '</span>' : '<span>' + esc(DATA._label) + '</span>');
     var h = '', cur = '';
     if (!r.kegiatan.length) h = '<div class="empty" style="margin-top:16px">Belum ada kegiatan pada RHK ini untuk rentang yang dipilih.</div>';
     r.kegiatan.forEach(function(k){
       if (k.tanggal !== cur) {
         if (cur) h += '</div>';
         cur = k.tanggal;
-        h += '<div class="dg"><div class="dg-h"><a href="input.html?tanggal=' + k.tanggal + '" title="Buka hari ini di SKP Harian">' + esc(fmtTglHari(k.tanggal)) + '</a>' +
+        h += '<div class="dg"><div class="dg-h"><a href="input.html?tanggal=' + k.tanggal + '" title="Buka tanggal ini di SKP Harian">' + esc(fmtTglHari(k.tanggal)) + '</a>' +
              (k.shift ? '<span class="pill">' + esc(k.shift) + '</span>' : '') + '</div>';
       }
       h += '<div class="ki"><div class="j">' + jam(k.jamMulai) + '<small>sampai ' + jam(k.jamSelesai) + '</small></div><p>' + esc(k.uraian) + '</p></div>';
@@ -196,20 +217,20 @@
   }
 
   $('body').addEventListener('click', function(ev){
-    var b = ev.target.closest('.rcard'); if (b) openDetail(+b.getAttribute('data-i'), b);
+    var b = ev.target.closest('.rrow'); if (b) openDetail(+b.getAttribute('data-i'), b);
   });
   $('mclose').onclick = closeDetail; $('mclose2').onclick = closeDetail;
   $('mbg').addEventListener('click', function(ev){ if (ev.target === $('mbg')) closeDetail(); });
   document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && $('mbg').classList.contains('show')) closeDetail(); });
   $('rentang').onchange = load;
+  $('prev').onclick = function(){ shiftMonth(-1); };
+  $('next').onclick = function(){ shiftMonth(1); };
   $('bulan').onchange = function(){ if (/^\d{4}-\d{2}$/.test(this.value)) { ym = this.value; load(); } };
 
   gs('getMasters').then(function(m){
-    PP = m.periodePelaporan || [];
+    PP = (m.periodePelaporan || []).slice().sort(function(a, b){ return a.mulai < b.mulai ? 1 : -1; });
     var sel = $('rentang');
-    PP.slice().sort(function(a, b){ return a.mulai < b.mulai ? 1 : -1; }).forEach(function(p){
-      var o = document.createElement('option'); o.value = 'pp:' + p.id; o.textContent = p.nama; sel.appendChild(o);
-    });
+    PP.forEach(function(p){ var o = document.createElement('option'); o.value = 'pp:' + p.id; o.textContent = 'Periode: ' + p.nama; sel.appendChild(o); });
     load();
   }).catch(function(e){ toast(errMsg(e), true); $('body').innerHTML = ''; });
 </script>

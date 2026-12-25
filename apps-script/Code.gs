@@ -123,6 +123,13 @@ function uid_() { return Utilities.getUuid().replace(/-/g, '').slice(0, 12); }
 function nowStr_() { return Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd HH:mm:ss'); }
 function todayStr_() { return Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd'); }
 function isDate_(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); }
+/** Shift berstatus Libur: nama diawali kata "Libur" (tidak peka huruf besar/kecil). Jam shift boleh kosong. */
+function isLiburNama_(nama) { return /^\s*libur(\b|$)/i.test(String(nama || '')); }
+function isLibur_(shift) { return !!shift && isLiburNama_(shift.nama); }
+function shiftHari_(tanggal) {
+  const h = readAll_('Harian').filter(function (x) { return x.tanggal === tanggal; })[0];
+  return h && h.shiftId ? (readAll_('Shift').filter(function (x) { return x.id === h.shiftId; })[0] || null) : null;
+}
 function isTime_(s) { return /^\d{2}:\d{2}$/.test(String(s || '')); }
 
 function db_() {
@@ -303,7 +310,7 @@ function validateMaster_(table, o) {
   };
   if (table === 'Shift') {
     need('nama', 'Nama shift');
-    if (!isTime_(o.jamMulai) || !isTime_(o.jamSelesai)) throw new Error('Jam mulai dan jam selesai wajib diisi.');
+    if (!isLiburNama_(o.nama) && (!isTime_(o.jamMulai) || !isTime_(o.jamSelesai))) throw new Error('Jam mulai dan jam selesai wajib diisi.');
   } else if (table === 'RHK') {
     need('nama', 'RHK');
   } else if (table === 'PeriodeSKP') {
@@ -323,6 +330,7 @@ function saveMaster(table, obj) {
   validateMaster_(table, obj);
   const clean = {};
   SCHEMA[table].forEach(function (c) { clean[c] = obj[c] === undefined ? '' : String(obj[c]).trim(); });
+  if (table === 'Shift' && isLiburNama_(clean.nama)) { clean.jamMulai = ''; clean.jamSelesai = ''; }
   if (table === 'RHK') {
     // kode selalu dibuat server: RHK baru → nomor berikutnya, RHK lama → kode tetap
     const old = clean.id ? readAll_('RHK').filter(function (r) { return r.id === clean.id; })[0] : null;
@@ -391,7 +399,11 @@ function getHari(tanggal) {
 function saveShiftHari(tanggal, shiftId) {
   if (!isDate_(tanggal)) throw new Error('Format tanggal tidak valid.');
   if (!shiftId) throw new Error('Shift wajib dipilih.');
-  if (!readAll_('Shift').some(function (s) { return s.id === shiftId; })) throw new Error('Shift tidak ditemukan.');
+  const sh = readAll_('Shift').filter(function (s) { return s.id === shiftId; })[0];
+  if (!sh) throw new Error('Shift tidak ditemukan.');
+  if (isLibur_(sh) && (readAll_('Kegiatan').some(function (k) { return k.tanggal === tanggal; }) ||
+                       readAll_('Dokumentasi').some(function (d) { return d.tanggal === tanggal; })))
+    throw new Error('Tanggal ini sudah berisi kegiatan atau dokumentasi. Hapus dulu semuanya sebelum memilih shift Libur.');
   upsert_('Harian', { tanggal: tanggal, shiftId: shiftId, catatan: '' }, 'tanggal');
   return true;
 }
@@ -400,6 +412,7 @@ function saveShiftHari(tanggal, shiftId) {
 function requireShift_(tanggal) {
   const h = readAll_('Harian').filter(function (x) { return x.tanggal === tanggal; })[0];
   if (!h || !h.shiftId) throw new Error('Pilih shift pada tanggal ini terlebih dahulu.');
+  if (isLibur_(shiftHari_(tanggal))) throw new Error('Tanggal ini berstatus Libur, kegiatan dan dokumentasi tidak dapat diisi.');
 }
 
 function saveKegiatan(obj) {
@@ -544,9 +557,10 @@ function getDashboard(ym) {
   const harian = readAll_('Harian').filter(function (h) { return h.tanggal.indexOf(ym) === 0; });
   const shiftMap = {};
   readAll_('Shift').forEach(function (s) { shiftMap[s.id] = s.nama; });
+  const shiftNama = shiftMap;
 
   const days = [];
-  let terisi = 0, hariKerja = 0, hariKerjaBerjalan = 0;
+  let terisi = 0, hariKerja = 0, hariKerjaBerjalan = 0, jmlLibur = 0;
   const belum = [];
   for (let d = 1; d <= totalDays; d++) {
     const t = ym + '-' + (d < 10 ? '0' + d : d);
@@ -554,16 +568,19 @@ function getDashboard(ym) {
     const nk = keg.filter(function (k) { return k.tanggal === t; }).length;
     const nd = dok.filter(function (x) { return x.tanggal === t; }).length;
     const h = harian.filter(function (x) { return x.tanggal === t; })[0];
+    const libur = !!(h && h.shiftId && isLiburNama_(shiftNama[h.shiftId]));
     const weekday = true; // semua hari (termasuk Sabtu dan Minggu) adalah hari kerja, karena sistem shift 24 jam
     if (weekday) hariKerja++;
-    if (weekday && t <= today) hariKerjaBerjalan++;
+    if (libur) jmlLibur++;
+    if (weekday && t <= today && !libur) hariKerjaBerjalan++;   // hari libur tidak dihitung sebagai hari yang harus dilaporkan
     if (nk > 0) terisi++;
-    if (weekday && t <= today && nk === 0) belum.push(t);
+    if (weekday && t <= today && nk === 0 && !libur) belum.push(t);
     days.push({
       tanggal: t, d: d, dow: dow, weekday: weekday,
       kegiatan: nk, dokumentasi: nd,
       shift: h && h.shiftId ? (shiftMap[h.shiftId] || '') : '',
-      terisi: nk > 0
+      terisi: nk > 0,
+      libur: libur
     });
   }
   return {
@@ -574,6 +591,7 @@ function getDashboard(ym) {
       hariKerjaBerjalan: hariKerjaBerjalan,
       totalKegiatan: keg.length,
       totalDokumentasi: dok.length,
+      libur: jmlLibur,
       belum: belum
     }
   };
@@ -660,6 +678,8 @@ function rhkNum_(kode) {
 
 /** Susun data satu hari. Mengembalikan {day} atau {error}. pp = periode pelaporan (opsional) */
 function buildDay_(ctx, tanggal, pp) {
+  const hl = ctx.harian.filter(function (x) { return x.tanggal === tanggal; })[0];
+  if (hl && hl.shiftId && isLibur_(ctx.shiftMap[hl.shiftId])) return { error: 'libur', libur: true };
   let keg = ctx.kegiatan.filter(function (k) { return k.tanggal === tanggal; });
   if (!keg.length) return { error: 'belum ada kegiatan' };
 
@@ -701,6 +721,7 @@ function buildDay_(ctx, tanggal, pp) {
 function getReportHari(tanggal) {
   if (!isDate_(tanggal)) throw new Error('Format tanggal tidak valid.');
   const r = buildDay_(reportCtx_(), tanggal, null);
+  if (r.libur) throw new Error('Tidak ada laporan pada tanggal ini karena berstatus Libur.');
   if (r.error) throw new Error('Laporan tanggal ini tidak dapat dibuat: ' + r.error + '.');
   return { profil: getProfil_(), teks: getTeks_(), days: [r.day], skipped: [] };
 }
@@ -715,12 +736,16 @@ function getReport(periodeId) {
   ctx.kegiatan.concat(ctx.dokumentasi).forEach(function (x) {
     if (x.tanggal >= pp.mulai && x.tanggal <= pp.selesai) set[x.tanggal] = 1;
   });
+  // tanggal berstatus Libur dalam periode ikut didaftarkan agar muncul sebagai peringatan, bukan hilang diam-diam
+  ctx.harian.forEach(function (h) {
+    if (h.tanggal >= pp.mulai && h.tanggal <= pp.selesai && h.shiftId && isLibur_(ctx.shiftMap[h.shiftId])) set[h.tanggal] = 1;
+  });
   const dates = Object.keys(set).sort();
 
   const days = [], skipped = [];
   dates.forEach(function (t) {
     const r = buildDay_(ctx, t, pp);
-    if (r.error) skipped.push({ tanggal: t, alasan: r.error });
+    if (r.error) skipped.push({ tanggal: t, alasan: r.libur ? 'libur, tidak ada laporan' : r.error, libur: !!r.libur });
     else days.push(r.day);
   });
   if (!days.length) {

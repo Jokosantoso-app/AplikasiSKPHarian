@@ -40,6 +40,10 @@
     @media (max-width:520px){ .keg li{grid-template-columns:minmax(0,1fr);gap:6px} .keg .kt small{display:inline;margin-left:6px} }
 
     /* --- dokumentasi --- */
+    .liburbox{background:var(--bad-t);border-color:#F2C5C0;color:var(--bad)}
+    .liburbox b{font-size:16px}
+    .liburbox p{margin:6px 0 0;font-size:14px;color:#7A1C16}
+    .card.locked{opacity:.45;filter:grayscale(.4);user-select:none}
     .dropzone{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px dashed #9DB8AF;border-radius:13px;padding:26px 16px;text-align:center;color:var(--ink-2);cursor:pointer;background:var(--paper);transition:background .15s,border-color .15s}
     .dropzone:hover{background:var(--pine-t);border-color:var(--pine)}
     .dropzone svg{width:30px;height:30px;fill:none;stroke:var(--pine);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -103,7 +107,12 @@
         <p class="hint" id="shiftInfo"></p>
       </section>
 
-      <section class="card">
+      <section class="card liburbox" id="liburBox" hidden>
+        <b>Hari libur</b>
+        <p>Tanggal ini berstatus Libur, jadi kegiatan dan dokumentasi tidak dapat diisi dan tidak ada laporan yang dibuat. Pilih shift lain bila hari ini ternyata bekerja.</p>
+      </section>
+
+      <section class="card" id="kegCard">
         <h2 id="formTitle">Tambah kegiatan</h2>
         <div class="grid-form" style="grid-template-columns:minmax(0,1fr)">
           <div>
@@ -132,7 +141,7 @@
     </section>
   </div>
 
-  <section class="card" style="margin-top:16px">
+  <section class="card" style="margin-top:16px" id="docCard">
     <h2>Dokumentasi</h2>
     <div class="dropzone" id="drop" role="button" tabindex="0">
       <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
@@ -183,18 +192,30 @@
   function renderShift(){
     var h = '<option value="">-- pilih shift (wajib) --</option>';
     M.shift.forEach(function(s){
-      h += '<option value="' + esc(s.id) + '"' + (s.id === H.shiftId ? ' selected' : '') + '>' + esc(s.nama) + ' (' + s.jamMulai + ' - ' + s.jamSelesai + ')</option>';
+      h += '<option value="' + esc(s.id) + '"' + (s.id === H.shiftId ? ' selected' : '') + '>' + esc(s.nama) + (isLibur(s) || !s.jamMulai ? '' : ' (' + s.jamMulai + ' - ' + s.jamSelesai + ')') + '</option>';
     });
     $('shift').innerHTML = h;
     $('shift').classList.toggle('invalid', !H.shiftId);
     $('shiftInfo').textContent = !M.shift.length ? 'Belum ada shift. Tambahkan di menu Database.'
       : (H.shiftId ? '' : 'Pilih shift terlebih dahulu sebelum mengisi kegiatan dan dokumentasi.');
+    applyLibur();
   }
   function needShift(){
     if (H.shiftId) return false;
     $('shift').classList.add('invalid'); $('shift').focus();
     toast('Pilih shift terlebih dahulu.', true);
     return true;
+  }
+  function isLibur(s){ return !!s && /^\s*libur(\b|$)/i.test(s.nama || ''); }
+  // hari libur: formulir kegiatan dan dokumentasi dikunci (inert = tidak bisa diklik maupun difokus)
+  function applyLibur(){
+    var lb = isLibur(curShift());
+    $('liburBox').hidden = !lb;
+    ['kegCard', 'docCard'].forEach(function(id){
+      var el = $(id); el.classList.toggle('locked', lb);
+      if (lb) { el.setAttribute('inert', ''); el.setAttribute('aria-disabled', 'true'); }
+      else { el.removeAttribute('inert'); el.removeAttribute('aria-disabled'); }
+    });
   }
   function curShift(){ return M.shift.filter(function(s){ return s.id === $('shift').value; })[0]; }
   // urutan kegiatan: shift malam (lewat tengah malam) -> jam setelah 00:00 dianggap hari berikutnya
@@ -209,16 +230,18 @@
       toast('Shift wajib dipilih.', true);
       return;
     }
+    var prev = H.shiftId;
     H.shiftId = this.value;
     $('shift').classList.remove('invalid'); $('shiftInfo').textContent = '';
     shiftPromise = gs('saveShiftHari', tanggal, this.value).then(function(){ toast('Shift tersimpan'); })
-      .catch(function(e){ toast(errMsg(e), true); });
-    if (!editId) applyShiftTime();
+      .catch(function(e){ H.shiftId = prev; renderShift(); renderKeg(); toast(errMsg(e), true); });   // mis. ditolak karena sudah ada isian
+    applyLibur();
+    if (!editId && !isLibur(curShift())) applyShiftTime();
     renderKeg();   // urutan daftar mengikuti shift yang dipilih
   };
   function applyShiftTime(){
     var s = curShift();
-    if (s && !$('jm').value && !$('js').value) { $('jm').value = s.jamMulai; $('js').value = s.jamSelesai; }
+    if (s && s.jamMulai && !$('jm').value && !$('js').value) { $('jm').value = s.jamMulai; $('js').value = s.jamSelesai; }
   }
 
   /* ---------- RHK ---------- */
@@ -249,7 +272,11 @@
   }
   function renderKeg(){
     var c = $('kegList');
-    if (!H.kegiatan.length) { c.innerHTML = '<div class="empty">Belum ada kegiatan pada tanggal ini. Isi formulir di samping untuk menambahkan.</div>'; return; }
+    if (!H.kegiatan.length) {
+      c.innerHTML = isLibur(curShift()) ? '<div class="empty">Hari libur, tidak ada kegiatan.</div>'
+        : '<div class="empty">Belum ada kegiatan pada tanggal ini. Isi formulir di samping untuk menambahkan.</div>';
+      return;
+    }
     var h = '<ul class="keg">';
     sortKeg(H.kegiatan, curShift()).forEach(function(k){
       h += '<li><div class="kt">' + k.jamMulai.replace(':', '.') + '<small>sampai ' + k.jamSelesai.replace(':', '.') + '</small></div><div>' +

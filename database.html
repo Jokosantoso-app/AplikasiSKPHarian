@@ -180,6 +180,7 @@
     var rows = M[cfg.key];
     var h2 = '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:14px"><h2 style="margin:0">' +
              cfg.title + '</h2><button class="btn" data-act="add">Tambah</button></div>';
+    if (tab === 'Shift') h2 += '<p class="hint" style="margin:-4px 0 14px">Untuk hari libur, buat shift dengan nama <b>Libur</b> (jam boleh dikosongkan). Tanggal yang memilih shift ini tidak bisa diisi kegiatan dan tidak dibuatkan laporan.</p>';
     if (!rows.length) {
       h2 += '<div class="empty">Belum ada data. Pilih Tambah untuk membuat yang pertama.</div>';
     } else {
