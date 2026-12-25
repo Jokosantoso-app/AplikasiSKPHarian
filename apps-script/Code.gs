@@ -60,7 +60,7 @@ const API = {
   uploadDokumentasi: uploadDokumentasi, updateKeterangan: updateKeterangan,
   deleteDokumentasi: deleteDokumentasi, saveUrutanDokumentasi: saveUrutanDokumentasi,
   getImage: getImage,
-  getDashboard: getDashboard, getReport: getReport, getReportHari: getReportHari,
+  getDashboard: getDashboard, getRekapRhk: getRekapRhk, getReport: getReport, getReportHari: getReportHari,
   getTtd: getTtd, saveTtd: saveTtd
 };
 
@@ -577,6 +577,62 @@ function getDashboard(ym) {
       belum: belum
     }
   };
+}
+
+/* ------------------------------------------------------------
+ *  REKAP PER RHK
+ *  awal / akhir (yyyy-MM-dd) membatasi rentang tanggal; keduanya kosong = semua waktu.
+ *  Setiap RHK dikembalikan (juga yang belum punya kegiatan) beserta rincian kegiatannya.
+ * ---------------------------------------------------------- */
+function getRekapRhk(awal, akhir) {
+  awal = String(awal || ''); akhir = String(akhir || '');
+  if (awal && !isDate_(awal)) throw new Error('Tanggal awal tidak valid.');
+  if (akhir && !isDate_(akhir)) throw new Error('Tanggal akhir tidak valid.');
+  if (awal && akhir && awal > akhir) throw new Error('Tanggal awal tidak boleh setelah tanggal akhir.');
+
+  const shiftMap = {};
+  readAll_('Shift').forEach(function (x) { shiftMap[x.id] = x; });
+  const harianMap = {};
+  readAll_('Harian').forEach(function (h) { harianMap[h.tanggal] = h.shiftId; });
+  const rhkAll = readAll_('RHK');
+  const rhkIds = {};
+  rhkAll.forEach(function (r) { rhkIds[r.id] = true; });
+
+  const keg = readAll_('Kegiatan').filter(function (k) {
+    return (!awal || k.tanggal >= awal) && (!akhir || k.tanggal <= akhir);
+  });
+  const perRhk = {}, perTanggal = {};
+  keg.forEach(function (k) {
+    (perRhk[k.rhkId] = perRhk[k.rhkId] || []).push(k);
+    (perTanggal[k.tanggal] = perTanggal[k.tanggal] || []).push(k);
+  });
+  // urutan jam sesuai shift hari itu (shift malam: lewat tengah malam dihitung belakangan)
+  const urutan = {};
+  Object.keys(perTanggal).forEach(function (t) {
+    const sh = harianMap[t] ? shiftMap[harianMap[t]] : null;
+    sortKegiatan_(perTanggal[t], sh).forEach(function (k, i) { urutan[k.id] = i; });
+  });
+
+  const list = rhkAll.slice().sort(function (a, b) { return rhkNum_(a.kode) - rhkNum_(b.kode); }).map(function (r) {
+    const rows = (perRhk[r.id] || []).slice().sort(function (a, b) {
+      return a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : urutan[a.id] - urutan[b.id];
+    });
+    const hari = {};
+    rows.forEach(function (k) { hari[k.tanggal] = true; });
+    return {
+      id: r.id, kode: r.kode, nama: r.nama, indikator: r.indikator,
+      jumlah: rows.length,
+      hari: Object.keys(hari).length,
+      pertama: rows.length ? rows[0].tanggal : '',
+      terakhir: rows.length ? rows[rows.length - 1].tanggal : '',
+      kegiatan: rows.map(function (k) {
+        const sid = harianMap[k.tanggal], sh = sid ? shiftMap[sid] : null;
+        return { id: k.id, tanggal: k.tanggal, jamMulai: k.jamMulai, jamSelesai: k.jamSelesai, uraian: k.uraian, shift: sh ? sh.nama : '' };
+      })
+    };
+  });
+  const tanpa = keg.filter(function (k) { return !rhkIds[k.rhkId]; }).length;
+  return { awal: awal, akhir: akhir, total: keg.length, tanpaRhk: tanpa, rhk: list };
 }
 
 /* ------------------------------------------------------------
