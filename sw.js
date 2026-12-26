@@ -1,6 +1,6 @@
 /* Service worker SKP Harian: membuat aplikasi bisa dipasang dan terbuka cepat.
    Hanya berkas situs ini yang disimpan. Data (API Apps Script) tidak pernah disimpan di sini. */
-const CACHE = 'skp-harian-v7';
+const CACHE = 'skp-harian-v9';
 const SHELL = [
   './', 'index.html', 'input.html', 'report.html', 'database.html', 'rhk.html',
   'assets/style.css', 'assets/app.js', 'config.js', 'assets/logo.png',

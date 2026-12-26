@@ -74,20 +74,45 @@
     #out.nottd .ttdimg{display:none}
 
     @media screen{
-      #outwrap{overflow-x:hidden}
       #out{zoom:var(--z,1)}
       #out .lap{margin-bottom:22px;border-radius:4px;box-shadow:0 2px 14px rgba(14,40,32,.12)}
     }
-    .ctl{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
-    .ctl .f{flex:1 1 220px;min-width:0}
-    .ctl .f.sm{flex:0 1 190px}
-    .ctl .acts{display:flex;gap:10px;flex-wrap:wrap}
-    .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;margin:0}
-    .chk input{width:18px;height:18px;accent-color:var(--pine);margin:0}
-    .note{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:var(--line-2);color:var(--ink-2);font-size:13px}
-    .warnbox{margin:12px 0 0;padding:12px 14px;border-radius:10px;background:var(--gold-t);color:#6B4B00;font-size:13.5px}
+    /* ---------- bilah kontrol (tidak ikut tercetak) ---------- */
+    .toolbar{padding:0;overflow:hidden}
+    .tb-row{display:flex;gap:14px 18px;flex-wrap:wrap;align-items:center;padding:16px 20px}
+    .seg{display:inline-flex;padding:3px;gap:2px;background:var(--line-2);border-radius:11px}
+    .seg button{border:none;background:none;font:inherit;font-weight:700;font-size:14px;color:var(--ink-2);padding:9px 16px;border-radius:9px;cursor:pointer;white-space:nowrap}
+    .seg button:hover{color:var(--ink)}
+    .seg button.on{background:var(--surface);color:var(--pine);box-shadow:0 1px 3px rgba(11,30,74,.16)}
+    .dayf{display:flex;gap:6px;align-items:center}
+    .dayf input{width:172px;font-weight:700}
+    .dayf .btn.ic{padding:0;width:44px}
+    #wPp select{min-width:240px;max-width:100%}
+    .switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin:0;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+    .switch input{position:absolute;opacity:0;width:1px;height:1px}
+    .switch i{position:relative;width:40px;height:24px;border-radius:99px;background:#B8C5DF;transition:background .15s;flex:none}
+    .switch i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+    .switch input:checked+i{background:var(--pine)}
+    .switch input:checked+i::after{transform:translateX(16px)}
+    .switch input:focus-visible+i{outline:2px solid var(--pine);outline-offset:2px}
+    .tb-row .acts{display:flex;gap:10px;margin-left:auto}
+    .tb-foot{display:flex;gap:6px 20px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:11px 20px;background:var(--paper);border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
+    .tb-foot .progress{color:var(--ink-2);font-weight:600;min-height:20px}
+    .warnbox{margin:0;padding:12px 20px;background:var(--gold-t);color:#6B4B00;font-size:13.5px;border-top:1px solid #F1DFA6}
     .warnbox:empty{display:none}
-    @media (max-width:767px){ .ctl .acts{width:100%} .ctl .acts .btn{flex:1} }
+    @media screen{
+      #outwrap{overflow-x:hidden;background:#DCE5F4;border-radius:16px;padding:26px 20px 4px;min-height:260px}
+      #out:empty::before{content:"Pilih tanggal atau periode, lalu tekan Tampilkan untuk melihat pratinjau laporan.";display:block;text-align:center;color:var(--ink-3);font-size:14px;padding:70px 20px 90px}
+    }
+    @media (max-width:767px){
+      .tb-row{padding:14px 16px}
+      .seg{width:100%} .seg button{flex:1;padding:10px 8px}
+      .dayf{width:100%} .dayf input{flex:1;width:auto;min-width:0}
+      #wPp,#wPp select{width:100%;min-width:0}
+      .tb-row .acts{width:100%;margin-left:0} .tb-row .acts .btn{flex:1}
+      .tb-foot{padding:11px 16px}
+      #outwrap{padding:14px 8px 0;border-radius:12px}
+    }
     @media print{
       @page{size:A4;margin:0}   /* margin dibuat lewat spacer thead/tfoot agar kop bisa naik ke area margin atas */
       html,body{background:#fff}
@@ -113,33 +138,35 @@
         <p class="sub">Pratinjau laporan harian, lalu simpan sebagai PDF.</p>
       </div>
     </div>
-    <section class="card">
-      <div class="ctl">
-        <div class="f">
-          <label for="mode">Jenis laporan</label>
-          <select id="mode">
-            <option value="harian">Satu tanggal</option>
-            <option value="harianSemua">Semua tanggal dalam periode (satu PDF)</option>
-          </select>
+    <section class="card toolbar">
+      <div class="tb-row">
+        <div class="seg" id="seg" role="group" aria-label="Jenis laporan">
+          <button type="button" data-mode="harian" class="on">Satu tanggal</button>
+          <button type="button" data-mode="harianSemua">Satu periode</button>
         </div>
-        <div class="f sm" id="wTgl">
-          <label for="tgl">Tanggal</label>
-          <input type="date" id="tgl">
+        <select id="mode" hidden aria-hidden="true" tabindex="-1">
+          <option value="harian">Satu tanggal</option>
+          <option value="harianSemua">Semua tanggal dalam periode (satu PDF)</option>
+        </select>
+        <div class="dayf" id="wTgl">
+          <button class="btn sec ic" id="dPrev" type="button" aria-label="Hari sebelumnya"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <input type="date" id="tgl" aria-label="Tanggal laporan">
+          <button class="btn sec ic" id="dNext" type="button" aria-label="Hari berikutnya"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
-        <div class="f" id="wPp" style="display:none">
-          <label for="pp">Periode pelaporan</label>
-          <select id="pp"></select>
+        <div id="wPp" style="display:none">
+          <select id="pp" aria-label="Periode pelaporan"></select>
         </div>
-        <label class="chk"><input type="checkbox" id="chkTtd" checked> Sertakan tanda tangan</label>
-        <label class="chk" title="Foto disesuaikan ke ukuran cetak A4 (350 dpi), jadi tetap tajam tetapi berkas PDF jauh lebih kecil"><input type="checkbox" id="chkKompres" checked> Perkecil ukuran PDF</label>
+        <label class="switch"><input type="checkbox" id="chkTtd" checked><i></i>Tanda tangan</label>
         <div class="acts">
-          <button class="btn" id="show">Tampilkan</button>
-          <button class="btn sec" id="print" disabled>Simpan PDF</button>
+          <button class="btn sec" id="show" type="button">Tampilkan</button>
+          <button class="btn" id="print" type="button" disabled>Simpan PDF</button>
         </div>
       </div>
-      <div class="progress" id="prog" style="margin-top:12px"></div>
       <div class="warnbox" id="warn"></div>
-      <p class="note">Di dialog cetak, pilih tujuan "Simpan sebagai PDF", ukuran A4, margin "Default", dan matikan "Header dan footer".</p>
+      <div class="tb-foot">
+        <div class="progress" id="prog" aria-live="polite"></div>
+        <span>Di dialog cetak: tujuan Simpan sebagai PDF, ukuran A4, margin Default, matikan Header dan footer.</span>
+      </div>
     </section>
   </div>
 
@@ -156,7 +183,7 @@
      Foto dicetak paling besar 63,5 x 47,6 mm. Pada 350 dpi itu setara 875 x 656 piksel,
      jadi piksel di atas itu tidak menambah ketajaman cetak, hanya menggendutkan PDF. */
   var FOTO_W = 875, FOTO_H = 656, FOTO_Q = 0.86;
-  var ORIG = {};                       // fileId -> data URL asli dari server (agar ganti pilihan tidak mengunduh ulang)
+  var ORIG = {};                       // fileId -> data URL dari server (tidak diunduh ulang saat laporan ditampilkan lagi)
   var lastNLap = 0, bytesAsli = 0, bytesPdf = 0;
   function dataBytes(u){ return Math.round((u.length - u.indexOf(',') - 1) * 0.75); }
   function fmtUkuran(b){ return b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
@@ -189,14 +216,13 @@
   }
   function ringkasanSiap(){
     var n = imgQueue.length, t = 'Siap dicetak: ' + lastNLap + ' laporan' + (n ? ', ' + n + ' foto dimuat' : '');
-    if (n && $('chkKompres').checked && bytesAsli > bytesPdf) t += ' (foto ' + fmtUkuran(bytesAsli) + ' menjadi ' + fmtUkuran(bytesPdf) + ')';
+    if (n && bytesAsli > bytesPdf * 1.15) t += ' (foto ' + fmtUkuran(bytesAsli) + ' menjadi ' + fmtUkuran(bytesPdf) + ')';
     $('prog').textContent = t + '.';
   }
   function pasangFoto(it, u){
     var el = $(it.id); if (!el) return Promise.resolve();
     if (!u) { el.className = ''; el.innerHTML = '<div class="fph">foto tidak tersedia</div>'; return Promise.resolve(); }
-    var p = $('chkKompres').checked ? perkecilFoto(u) : Promise.resolve(u);
-    return p.then(function(v){
+    return perkecilFoto(u).then(function(v){
       bytesAsli += dataBytes(u); bytesPdf += dataBytes(v);
       el.className = ''; el.innerHTML = '<img src="' + v + '">';
     });
@@ -221,10 +247,22 @@
 
   function applyMode(){
     var m = $('mode').value;
+    Array.prototype.forEach.call($('seg').children, function(b){ b.classList.toggle('on', b.getAttribute('data-mode') === m); });
     $('wTgl').style.display = m === 'harian' ? '' : 'none';
     $('wPp').style.display = m === 'harian' ? 'none' : '';
   }
   $('mode').onchange = function(){ applyMode(); clearOut(); };
+  $('seg').addEventListener('click', function(ev){
+    var b = ev.target.closest('button[data-mode]'); if (!b || $('mode').value === b.getAttribute('data-mode')) return;
+    $('mode').value = b.getAttribute('data-mode'); $('mode').onchange();
+  });
+  function geserHari(n){
+    var d = parseD($('tgl').value || todayStr()); d.setDate(d.getDate() + n);
+    $('tgl').value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    show();
+  }
+  $('dPrev').onclick = function(){ geserHari(-1); };
+  $('dNext').onclick = function(){ geserHari(1); };
   $('show').onclick = show;
   $('print').onclick = function(){ window.print(); };
   function applyTtd(){ $('out').classList.toggle('nottd', !$('chkTtd').checked); }
@@ -434,18 +472,6 @@
       ambil.then(function(u){ return pasangFoto(it, u); }).catch(function(){ }).then(next);
     })();
   }
-  // ganti pilihan "Perkecil ukuran PDF" setelah laporan tampil: pasang ulang foto dari cache
-  $('chkKompres').onchange = function(){
-    if (!imgQueue.length || $('print').disabled) return;
-    bytesAsli = 0; bytesPdf = 0; $('print').disabled = true;
-    $('prog').innerHTML = '<span class="spin"></span>Menyesuaikan foto...';
-    var q = imgQueue.slice();
-    (function next(){
-      var it = q.shift();
-      if (!it) { ringkasanSiap(); $('print').disabled = false; return; }
-      pasangFoto(it, ORIG[it.fileId]).catch(function(){ }).then(next);
-    })();
-  };
 </script>
 </body>
 </html>

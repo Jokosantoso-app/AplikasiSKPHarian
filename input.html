@@ -462,16 +462,21 @@
   enableDnD($('docList'), moveSaved);
   enableDnD($('pending'), movePending);
 
-  // kompres di browser agar upload ringan
+  // Perkecil di browser sebelum diunggah. Foto di laporan dicetak paling besar 63,5 x 47,6 mm;
+  // pada 350 dpi itu 875 x 656 piksel, jadi piksel di atasnya tidak menambah ketajaman cetak.
+  // Hasilnya: unggahan cepat, Google Drive hemat, dan PDF laporan kecil.
+  var FOTO_W = 875, FOTO_H = 656, FOTO_Q = 0.88;
   function compress(file){
     return new Promise(function(res, rej){
       var img = new Image(), url = URL.createObjectURL(file);
       img.onload = function(){
-        var max = 1600, s = Math.min(1, max / Math.max(img.width, img.height));
-        var w = Math.round(img.width * s), h = Math.round(img.height * s);
+        var s = Math.min(1, FOTO_W / img.width, FOTO_H / img.height);
+        var w = Math.max(1, Math.round(img.width * s)), h = Math.max(1, Math.round(img.height * s));
         var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-        cv.getContext('2d').drawImage(img, 0, 0, w, h);
-        var d = cv.toDataURL('image/jpeg', 0.8);
+        var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h);
+        cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+        cx.drawImage(img, 0, 0, w, h);
+        var d = cv.toDataURL('image/jpeg', FOTO_Q);
         URL.revokeObjectURL(url);
         res(d.split(',')[1]);
       };
