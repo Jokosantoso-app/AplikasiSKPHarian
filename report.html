@@ -131,6 +131,7 @@
           <select id="pp"></select>
         </div>
         <label class="chk"><input type="checkbox" id="chkTtd" checked> Sertakan tanda tangan</label>
+        <label class="chk" title="Foto disesuaikan ke ukuran cetak A4 (350 dpi), jadi tetap tajam tetapi berkas PDF jauh lebih kecil"><input type="checkbox" id="chkKompres" checked> Perkecil ukuran PDF</label>
         <div class="acts">
           <button class="btn" id="show">Tampilkan</button>
           <button class="btn sec" id="print" disabled>Simpan PDF</button>
@@ -150,6 +151,56 @@
   var LOGO = "assets/logo.png";
   var M = { periodePelaporan: [] };
   var imgQueue = [];
+
+  /* ---------- Perkecil ukuran foto untuk PDF ----------
+     Foto dicetak paling besar 63,5 x 47,6 mm. Pada 350 dpi itu setara 875 x 656 piksel,
+     jadi piksel di atas itu tidak menambah ketajaman cetak, hanya menggendutkan PDF. */
+  var FOTO_W = 875, FOTO_H = 656, FOTO_Q = 0.86;
+  var ORIG = {};                       // fileId -> data URL asli dari server (agar ganti pilihan tidak mengunduh ulang)
+  var lastNLap = 0, bytesAsli = 0, bytesPdf = 0;
+  function dataBytes(u){ return Math.round((u.length - u.indexOf(',') - 1) * 0.75); }
+  function fmtUkuran(b){ return b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+  function loadImg(u){ return new Promise(function(res, rej){ var im = new Image(); im.onload = function(){ res(im); }; im.onerror = rej; im.src = u; }); }
+  // kembalikan data URL yang diperkecil; bila tidak ada keuntungan, kembalikan yang asli
+  function perkecilFoto(u){
+    return loadImg(u).then(function(im){
+      var sc = Math.min(1, FOTO_W / im.naturalWidth, FOTO_H / im.naturalHeight);
+      var isJpg = /^data:image\/jpe?g/i.test(u);
+      if (sc >= 1 && isJpg) return u;
+      var w = Math.max(1, Math.round(im.naturalWidth * sc)), h = Math.max(1, Math.round(im.naturalHeight * sc));
+      var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h);
+      cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+      cx.drawImage(im, 0, 0, w, h);
+      var o = cv.toDataURL('image/jpeg', FOTO_Q);
+      return o.length < u.length ? o : u;
+    }).catch(function(){ return u; });
+  }
+  // tanda tangan (PNG transparan) cukup setinggi 20 mm pada 350 dpi = 276 px
+  function perkecilTtd(u){
+    if (!u) return Promise.resolve(u);
+    return loadImg(u).then(function(im){
+      if (im.naturalHeight <= 300) return u;
+      var sc = 300 / im.naturalHeight, w = Math.round(im.naturalWidth * sc);
+      var cv = document.createElement('canvas'); cv.width = w; cv.height = 300;
+      var cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, w, 300);
+      var o = cv.toDataURL('image/png'); return o.length < u.length ? o : u;
+    }).catch(function(){ return u; });
+  }
+  function ringkasanSiap(){
+    var n = imgQueue.length, t = 'Siap dicetak: ' + lastNLap + ' laporan' + (n ? ', ' + n + ' foto dimuat' : '');
+    if (n && $('chkKompres').checked && bytesAsli > bytesPdf) t += ' (foto ' + fmtUkuran(bytesAsli) + ' menjadi ' + fmtUkuran(bytesPdf) + ')';
+    $('prog').textContent = t + '.';
+  }
+  function pasangFoto(it, u){
+    var el = $(it.id); if (!el) return Promise.resolve();
+    if (!u) { el.className = ''; el.innerHTML = '<div class="fph">foto tidak tersedia</div>'; return Promise.resolve(); }
+    var p = $('chkKompres').checked ? perkecilFoto(u) : Promise.resolve(u);
+    return p.then(function(v){
+      bytesAsli += dataBytes(u); bytesPdf += dataBytes(v);
+      el.className = ''; el.innerHTML = '<img src="' + v + '">';
+    });
+  }
 
   /* ---------- Inisialisasi ---------- */
   $('mode').value = (PARAMS.mode === 'harianSemua' || PARAMS.mode === 'periode') ? 'harianSemua' : 'harian';
@@ -188,7 +239,7 @@
 
   var ttdReady = null;
   function loadTtd(){
-    if (!ttdReady) ttdReady = gs('getTtd').then(function(u){ TTD = u || ''; }).catch(function(){ ttdReady = null; TTD = ''; });
+    if (!ttdReady) ttdReady = gs('getTtd').then(function(u){ return perkecilTtd(u || ''); }).then(function(u){ TTD = u; }).catch(function(){ ttdReady = null; TTD = ''; });
     return ttdReady;
   }
 
@@ -372,21 +423,29 @@
   /* ---------- Muat foto satu per satu ---------- */
   function loadImages(nLap){
     var total = imgQueue.length, n = 0, q = imgQueue.slice();
-    var done = function(){
-      $('prog').textContent = 'Siap dicetak: ' + nLap + ' laporan' + (total ? ', ' + total + ' foto dimuat.' : '.');
-      $('print').disabled = false;
-    };
+    lastNLap = nLap; bytesAsli = 0; bytesPdf = 0;
+    var done = function(){ ringkasanSiap(); $('print').disabled = false; };
     if (!total) { done(); return; }
     (function next(){
       var it = q.shift();
       if (!it) { done(); return; }
       $('prog').innerHTML = '<span class="spin"></span>Memuat foto ' + (++n) + ' dari ' + total + '...';
-      gs('getImage', it.fileId, false).then(function(u){
-        var el = $(it.id);
-        if (el) { el.className = ''; el.innerHTML = u ? '<img src="' + u + '">' : '<div class="fph">foto tidak tersedia</div>'; }
-      }).catch(function(){ }).then(next);
+      var ambil = ORIG[it.fileId] !== undefined ? Promise.resolve(ORIG[it.fileId]) : gs('getImage', it.fileId, false).then(function(u){ ORIG[it.fileId] = u || ''; return u; });
+      ambil.then(function(u){ return pasangFoto(it, u); }).catch(function(){ }).then(next);
     })();
   }
+  // ganti pilihan "Perkecil ukuran PDF" setelah laporan tampil: pasang ulang foto dari cache
+  $('chkKompres').onchange = function(){
+    if (!imgQueue.length || $('print').disabled) return;
+    bytesAsli = 0; bytesPdf = 0; $('print').disabled = true;
+    $('prog').innerHTML = '<span class="spin"></span>Menyesuaikan foto...';
+    var q = imgQueue.slice();
+    (function next(){
+      var it = q.shift();
+      if (!it) { ringkasanSiap(); $('print').disabled = false; return; }
+      pasangFoto(it, ORIG[it.fileId]).catch(function(){ }).then(next);
+    })();
+  };
 </script>
 </body>
 </html>
